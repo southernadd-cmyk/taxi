@@ -566,6 +566,18 @@ function beginPauseHold(state) {
     const badge = document.createElement("div");
     badge.setAttribute("role", "status");
     badge.textContent = "Hold Return to pause…";
+    const progress = document.createElement("progress");
+    progress.max = duration;
+    progress.value = Math.min(200, duration / 2);
+    progress.style.cssText = "display:block;width:100%;height:12px;margin-top:8px;accent-color:#fff";
+    badge.appendChild(progress);
+    const started = state.t;
+    function fill(now) {
+      if (pauseHoldBadge !== badge) return;
+      progress.value = Math.min(duration, now - started);
+      if (progress.value < duration) requestAnimationFrame(fill);
+    }
+    requestAnimationFrame(fill);
     badge.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#151026;color:#fff;border:3px solid #fff;border-radius:12px;padding:12px 18px;font:bold 20px sans-serif;pointer-events:none";
     pauseHoldBadge = badge;
     document.body.appendChild(badge);

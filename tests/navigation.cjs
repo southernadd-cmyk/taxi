@@ -17,6 +17,25 @@ function navigationTests(input,menus,settings,shift,editor){
  const a=new Function("showMenu","savedGame","start",section+"\nreturn {confirmChoice,startNewShift};")((title,detail,items)=>modal={title,detail,items},()=>save,()=>started++);
  a.confirmChoice("Erase?", "Details","Erase",()=>confirmed++,()=>cancelled++);assert(modal.items[0].id==="cancel"&&modal.items[1].id==="confirm"&&confirmed===0,"separate confirmation cancel first");modal.items[0].act();assert(cancelled===1&&confirmed===0,"cancel harmless");modal.items[1].act();assert(confirmed===1,"explicit confirm");
  a.startNewShift("shift","x",()=>cancelled++);assert(started===0&&modal.title==="Replace saved ride?","existing save protected");modal.items[0].act();assert(started===0,"cancel preserves ride");modal.items[1].act();assert(started===1,"confirm starts ride");save=false;a.startNewShift("shift","x",()=>{});assert(started===2,"no extra confirmation without save");
+ // Run actual menu navigation and replacement confirmation, not just label checks.
+ const menuSource=menus.slice(menus.indexOf("function titleMenu("),menus.indexOf("const HOW"));
+ const entry=new Function(`let game={diff:1},save={modeKey:"shift"},menu,writes=0,starts=[],resetArmed=false,earned=0,cash=0;
+ const MODES={shift:{}},records={"x:0":50,"x:1":100,"x:2":150},PALETTES=[{name:"Sunny"}],allLevels=()=>[{id:"x",name:"City",builtin:true,theme:0}],todayStr=()=>"today",rankOf=()=>"Rookie";
+ const savedGame=()=>save,saveGameSettings=()=>writes++,start=(k,id)=>starts.push({k,id,diff:game.diff}),toMenuScene=()=>{},resume=()=>{},startPractice=()=>{},advancedPracticeMenu=()=>{},openGarage=()=>{},achievementsMenu=()=>{},editorMenu=()=>{},howTo=()=>{},settingsMenu=()=>{},creditsMenu=()=>{},exitGame=()=>{};
+ const showMenu=(title,detail,items,speech,keep)=>menu={title,detail,items,speech,keep};
+ ${section}
+ ${menuSource}
+ return {open:titleMenu,choose:id=>menu.items.find(x=>x.id===id).act(),menu:()=>menu,game,starts,writes:()=>writes,removeSave:()=>save=null};`)();
+ entry.open();assert(entry.menu().items.slice(0,3).map(x=>x.id).join(",")==="continue,practice,relaxed","Relaxed near top while preserving Continue");
+ entry.choose("relaxed");assert(entry.menu().detail==="Relaxed shift"&&entry.menu().items[0].say.includes("50 dollars")&&entry.game.diff===1,"preview Relaxed record without changing preference");
+ entry.choose("lvx");assert(entry.menu().title==="Replace saved ride?"&&entry.game.diff===1&&entry.writes()===0&&entry.starts.length===0,"existing ride and preference protected before confirmation");
+ entry.choose("cancel");assert(entry.menu().keep==="lvx"&&entry.game.diff===1,"cancel restores selected city");
+ entry.choose("back");assert(entry.menu().keep==="relaxed","return to main Relaxed choice");
+ entry.choose("relaxed");entry.choose("lvx");entry.choose("confirm");assert(entry.game.diff===0&&entry.starts[0].diff===0&&entry.writes()===1,"confirmed start applies Relaxed");
+ entry.open();entry.choose("shift");entry.choose("difficulty");entry.choose("tough");assert(entry.menu().detail==="Tough shift"&&entry.menu().items[0].say.includes("150 dollars")&&entry.game.diff===0,"other difficulty preview separate from saved preference");
+ entry.choose("back");assert(entry.menu().keep==="tough","back restores difficulty choice");
+ entry.choose("normal");entry.removeSave();entry.choose("lvx");assert(entry.starts[1].diff===1&&entry.writes()===2,"new Normal shift starts without extra confirmation");
+ assert(shift.includes("Fuel and passenger patience are unlimited.")&&shift.includes("fuel: game.diff === 0 ? null : 40"),"Relaxed start speaks accurate rules and has unlimited fuel");
  const exitSource=menus.slice(menus.indexOf("function exitGame()"),menus.indexOf("function toMenuScene()"));
  const makeExit=new Function("embedded","fail","moving","practice","testing",`let mode="play",modeKey=practice?"practice":"shift",car={moving},autoT=0,calls=[],menu;
  const window={NarbeScanManager:embedded?{resetInputState(){calls.push("reset")}}:null};

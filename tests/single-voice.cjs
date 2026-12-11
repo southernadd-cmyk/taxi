@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const root=path.join(__dirname,"..");
-const source=fs.readFileSync(path.join(root,"js/input-scanning-voice.js"),"utf8").split("/* ======================= choice scanner")[0];
+const source=fs.readFileSync(path.join(root,"js/input-scanning-voice.js"),"utf8").split("/* ======================= visual selection feedback")[0];
 assert.ok(!fs.readFileSync(path.join(root,"index.html"),"utf8").includes('src="js/voice-pack.js'),"no partial voice pack loaded");
 async function run(){
   let utterance, calls=[], hubCalls=[], saved={"switchcity-voice":JSON.stringify({tts:true,voice:"__kokoro_emma__"})};

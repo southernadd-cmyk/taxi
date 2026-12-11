@@ -33,10 +33,17 @@ function confirmChoice(title, detail, actionLabel, onConfirm, onCancel) {
     { id: "confirm", label: actionLabel, say: actionLabel, act: onConfirm },
   ], title + ". " + detail);
 }
-function startNewShift(k, levelId, back) {
-  if (!savedGame()) return start(k, levelId);
+function startNewShift(k, levelId, back, difficulty = null) {
+  const begin = () => {
+    if (difficulty !== null) {
+      game.diff = difficulty;
+      saveGameSettings();
+    }
+    start(k, levelId);
+  };
+  if (!savedGame()) return begin();
   confirmChoice("Replace saved ride?", "Starting a new ride replaces the saved ride. Your money and records are kept.",
-    "Start new ride", () => start(k, levelId), back);
+    difficulty === 0 ? "Start Relaxed ride" : "Start new ride", begin, back);
 }
 function hideMenu() {
   $("#menu").classList.add("hide");
@@ -113,11 +120,12 @@ function titleMenu(keepId) {
     });
   items.push(
     { id: "practice", label: "🚕  Learn to drive", say: "Learn to drive. Practise a fare with no pressure.", act: startPractice },
+    { id: "relaxed", label: "🌿 Relaxed shift", say: "Relaxed shift. Unlimited fuel and passenger patience. No police patrols or rival cab. Choose a city.", act: () => cityMenu("shift", null, 0) },
     { id: "advancedPractice", label: "🎯 Practice challenges", say: "Practice challenges. Carpool, stunts and police evasion.", act: advancedPracticeMenu },
     {
       id: "shift",
       label: "🚕  Start a shift",
-      say: "Start a taxi shift. Carry passengers, dodge the police.",
+      say: "Start a taxi shift. Current difficulty: " + ["Relaxed", "Normal", "Tough"][game.diff] + ".",
       act: shiftMenu,
     },
     {
@@ -144,7 +152,7 @@ function titleMenu(keepId) {
 function shiftMenu(keepId) {
   showMenu(
     "Taxi shift",
-    "Three strikes and your shift is over.",
+    "Difficulty: " + ["Relaxed", "Normal", "Tough"][game.diff] + ". Three strikes end your shift.",
     [
       {
         id: "shift",
@@ -152,6 +160,7 @@ function shiftMenu(keepId) {
         say: "Taxi shift. Choose a city.",
         act: () => cityMenu("shift"),
       },
+      { id: "difficulty", label: "Difficulty: " + ["Relaxed", "Normal", "Tough"][game.diff], say: "Choose difficulty for a new shift.", act: () => shiftDifficultyMenu() },
       {
         id: "daily",
         label: "📅  Daily challenge",
@@ -167,9 +176,18 @@ function shiftMenu(keepId) {
     "Taxi shift", keepId,
   );
 }
-function cityMenu(k, keepId) {
+function shiftDifficultyMenu(keepId) {
+  showMenu("Choose difficulty", "Choose the challenge for a new taxi shift.", [
+    { id: "relaxed", label: "Relaxed", say: "Relaxed. Unlimited fuel and patience. No patrols or rival cab.", act: () => cityMenu("shift", null, 0, "difficulty") },
+    { id: "normal", label: "Normal", say: "Normal. Fuel and passenger patience matter. Patrols and a rival cab appear as you progress.", act: () => cityMenu("shift", null, 1, "difficulty") },
+    { id: "tough", label: "Tough", say: "Tough. Less spare time, more roadworks and stronger competition.", act: () => cityMenu("shift", null, 2, "difficulty") },
+    { id: "back", label: "⬅️ Back", say: "Back to taxi shift", act: () => shiftMenu("difficulty") },
+  ], "Choose difficulty for a new shift.", keepId);
+}
+function cityMenu(k, keepId, difficulty = null, source = "main") {
+  const selected = difficulty ?? game.diff;
   const items = allLevels().map((l) => {
-    const rec = k === "shift" ? records[l.id + ":" + game.diff] : 0;
+    const rec = k === "shift" ? records[l.id + ":" + selected] : 0;
     return {
       id: "lv" + l.id,
       label:
@@ -180,11 +198,15 @@ function cityMenu(k, keepId) {
         ")" +
         (rec ? "   🏆 $" + rec : ""),
       say: l.name + ", " + PALETTES[l.theme].name + (rec ? ". Your record is " + rec + " dollars" : ""),
-      act: () => startNewShift(k, l.id, () => cityMenu(k, 'lv' + l.id)),
+      act: () => startNewShift(k, l.id, () => cityMenu(k, 'lv' + l.id, difficulty, source), difficulty),
     };
   });
-  items.push({ id: "back", label: "⬅️  Back", say: "Back", act: k === "shift" ? () => shiftMenu("shift") : () => titleMenu("cruise") });
-  showMenu("Choose a city", "", items, "Choose a city", keepId);
+  const back = source === "difficulty" ? () => shiftDifficultyMenu(["relaxed","normal","tough"][selected])
+    : difficulty === 0 ? () => titleMenu("relaxed")
+    : k === "shift" ? () => shiftMenu("shift") : () => titleMenu("cruise");
+  items.push({ id: "back", label: "⬅️  Back", say: "Back", act: back });
+  const detail = k === "shift" ? ["Relaxed", "Normal", "Tough"][selected] + " shift" : "Cruise";
+  showMenu("Choose a city", detail, items, detail + ". Choose a city.", keepId);
 }
 const HOW =
   "You drive a taxi with three seats. The game moves in turns: every time you choose a way at a junction, your cab moves one block, every police car moves one block, and every passenger loses one move of patience. Nothing is timed. People waiting for a cab are labelled long, medium or short. Pick up to three, then plan the best order to drop them off. If a passenger runs out of patience, they walk out, and that is a strike. Three strikes ends your shift. Your cab also uses one fuel every move, and each drop-off refuels it, more for quick deliveries. On Relaxed there is no fuel limit. In Normal, patrol cars appear from level 3, and in Tough from level 2. Relaxed has no patrols at any level, though getaway passengers or smashing can still trigger a chase unless police chase is off. Get within a few moves of one and it spots you and gives chase. Police show their next move with red arrows, and a road marked police danger, with an alarm sound, will get you caught. Stay five moves away from every chasing car for two turns to lose them. Chasing cars sometimes stop to wait, which is your chance. Coins, ramps and crates earn tips, bigger with more passengers on board. Passengers may offer a dare for double pay. When you drop someone off, every other passenger still in the cab adds a quarter to the fare, and fares in a row without a strike build a streak. In Normal from level 2, and Tough from the start, a rival cab races you for waiting fares, with purple arrows showing its next move. Relaxed has no rival cab. GPS Full shows the route and prioritises the recommended road. Hint only names that road without prioritising it. Off leaves destination compass bearings only. Nitro moves you two blocks in one turn. Every three fares the city gets busier. Your cab also uses one fuel every move. Each drop-off refuels it, more for quick deliveries, so you cannot just hide from the police forever. Run out and the shift ends.";

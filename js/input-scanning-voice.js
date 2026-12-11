@@ -238,6 +238,27 @@ function requestPauseHelp() {
   return ticket;
 }
 
+/* ======================= visual selection feedback ======================= */
+// Report an accepted input, not an outcome or a highlighted-but-unselected item.
+let selectionFeedbackTimer = null;
+function clearSelectionFeedback() {
+  clearTimeout(selectionFeedbackTimer);
+  selectionFeedbackTimer = null;
+  $("#selectionFeedback")?.classList.add("hide");
+}
+function showSelectionFeedback(item) {
+  const badge = $("#selectionFeedback");
+  if (!badge || document.hidden || !item) return;
+  const label = item.label || item.focus || item.say;
+  if (!label) return;
+  clearTimeout(selectionFeedbackTimer);
+  badge.textContent = "✓ Selected: " + label;
+  badge.classList.remove("hide");
+  selectionFeedbackTimer = setTimeout(clearSelectionFeedback, 1400);
+}
+addEventListener("blur", clearSelectionFeedback);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearSelectionFeedback(); });
+
 /* ======================= choice scanner (§4 contract) ======================= */
 let Scan = (() => {
   // root lists: blank -1 step, parking. groups (rows): wrap through items plus one Back stop, no -1.
@@ -293,7 +314,7 @@ let Scan = (() => {
     const on = host.querySelector(".on");
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     const backButton = $("#editorBack");
-    if (backButton) { backButton.classList.toggle("hide", !group); backButton.onclick = group ? () => { resetKeys(); group.back(); } : null; }
+    if (backButton) { backButton.classList.toggle("hide", !group); backButton.onclick = group ? () => { resetKeys(); showSelectionFeedback({ label: "Back" }); group.back(); } : null; }
     if (window.onScanRender)
       onScanRender(atBack() ? { focus: "⬅  BACK", say: "Back" } : i >= 0 ? items[i] : null, braked);
   }
@@ -386,12 +407,14 @@ let Scan = (() => {
     const before = Voice.latest, beforeHost = host, beforeItems = items;
     if (atBack()) {
       sfx("select");
+      showSelectionFeedback({ label: "Back" });
       group.back();
       return;
     }
     const it = items[i];
     if (!it) return;
     sfx("select");
+    showSelectionFeedback(it);
     it.act();
     if (host === beforeHost && items.length && Voice.latest !== before && (items === beforeItems || i >= 0)) pending = Voice.latest;
   }
@@ -643,6 +666,7 @@ function beginPauseHold(state) {
   pauseHoldTimer = setTimeout(() => {
     if (keyState.enter !== state || !canHoldPause()) return;
     resetKeys();
+    showSelectionFeedback({ label: "Pause" });
     pauseMenu();
   }, duration);
 }

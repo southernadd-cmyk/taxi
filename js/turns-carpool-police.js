@@ -1656,6 +1656,7 @@ let lt = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lt) / 1000);
   lt = now;
+  updateMovingPause();
   let siren = 0,
     rate = 0;
   if (mode === "play") {

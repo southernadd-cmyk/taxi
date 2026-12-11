@@ -1,5 +1,22 @@
 /* ======================= screens ======================= */
 const menuOpen = () => !$("#menu").classList.contains("hide");
+// A pointer-accessible pause control during animation; the junction still has
+// its original scannable Pause item, and Return hold works in either state.
+let movingPauseButton;
+function updateMovingPause() {
+  const visible = mode === "play" && car.moving && !menuOpen();
+  if (!movingPauseButton && visible) {
+    movingPauseButton = document.createElement("button");
+    movingPauseButton.type = "button";
+    movingPauseButton.tabIndex = -1;
+    movingPauseButton.textContent = "⏸ Pause";
+    movingPauseButton.setAttribute("aria-label", "Pause driving");
+    movingPauseButton.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:1000;min-height:64px;min-width:132px;padding:12px;background:#18122d;color:white;border:3px solid white;border-radius:12px;font:bold 22px sans-serif;cursor:pointer";
+    movingPauseButton.onclick = () => { if (mode === "play" && car.moving && !menuOpen()) { resetKeys(); pauseMenu(); } };
+    document.body.appendChild(movingPauseButton);
+  }
+  if (movingPauseButton) movingPauseButton.hidden = !visible;
+}
 function showMenu(title, sub, items, speech, keepId) {
   clearTimeout(autoT);
   $("#menu").classList.remove("hide");

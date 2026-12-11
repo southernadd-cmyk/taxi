@@ -26,7 +26,7 @@ const localAcc = Object.assign(
   {
     autoScan: true,
     scanInterval: 2000,
-    inputSensitivity: 100,
+    inputSensitivity: 50,
     parking: "off",
     parkLoops: 2,
     spaceBrake: true,
@@ -45,7 +45,7 @@ function acc() {
     return {
       auto: !!(s.autoScan ?? s.autoScanEnabled ?? s.auto),
       interval: typeof M.getScanInterval === "function" ? M.getScanInterval() : s.scanInterval || 2000,
-      sens: typeof M.getInputSensitivity === "function" ? M.getInputSensitivity() : s.inputSensitivity || 100,
+      sens: typeof M.getInputSensitivity === "function" ? M.getInputSensitivity() : s.inputSensitivity || 50,
       parking: normParking(s.parking ?? s.parkingMode),
       loops: +(s.parkLoops ?? s.loopsBeforeParking ?? 2) || 2,
       brake: (s.spaceBrake ?? true) !== false,
@@ -546,8 +546,52 @@ let Scan = (() => {
 /* ======================= keys: act on release, sensitivity cooldown ======================= */
 const keyState = {};
 let lastAccepted = -Infinity;
-function nativeInput(e) {
-  return !Scan.isActive() || !!e.target?.closest?.('textarea, input, select, [contenteditable]');
+// The gameplay hold works even when the junction scanner is closed during a drive.
+let pauseHoldTimer = null, pauseCueTimer = null, pauseHoldBadge = null;
+function canHoldPause() {
+  return typeof mode !== "undefined" && mode === "play" && !menuOpen() &&
+    (car.moving || !$("#bar").classList.contains("hide"));
+}
+function clearPauseHold() {
+  clearTimeout(pauseHoldTimer);
+  clearTimeout(pauseCueTimer);
+  pauseHoldTimer = pauseCueTimer = null;
+  pauseHoldBadge?.remove();
+  pauseHoldBadge = null;
+}
+function beginPauseHold(state) {
+  const duration = HOLD_MS;
+  pauseCueTimer = setTimeout(() => {
+    if (keyState.enter !== state || !canHoldPause()) return;
+    const badge = document.createElement("div");
+    badge.setAttribute("role", "status");
+    badge.textContent = "Hold Return to pause…";
+    const progress = document.createElement("progress");
+    progress.max = duration;
+    progress.value = Math.min(200, duration / 2);
+    progress.style.cssText = "display:block;width:100%;height:12px;margin-top:8px;accent-color:#fff";
+    badge.appendChild(progress);
+    const started = state.t;
+    function fill(now) {
+      if (pauseHoldBadge !== badge) return;
+      progress.value = Math.min(duration, now - started);
+      if (progress.value < duration) requestAnimationFrame(fill);
+    }
+    requestAnimationFrame(fill);
+    badge.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#151026;color:#fff;border:3px solid #fff;border-radius:12px;padding:12px 18px;font:bold 20px sans-serif;pointer-events:none";
+    pauseHoldBadge = badge;
+    document.body.appendChild(badge);
+    sfx("pause", 0.45);
+  }, Math.min(200, duration / 2));
+  pauseHoldTimer = setTimeout(() => {
+    if (keyState.enter !== state || !canHoldPause()) return;
+    resetKeys();
+    pauseMenu();
+  }, duration);
+}
+function nativeInput(e, k) {
+  return !!e.target?.closest?.('textarea, input, select, [contenteditable]') ||
+    (!Scan.isActive() && !(k === "enter" && canHoldPause()));
 }
 function keyOf(e) {
   if (e.code === "Space" || e.key === " ") return "space";
@@ -556,7 +600,7 @@ function keyOf(e) {
 }
 addEventListener("keydown", (e) => {
   const k = keyOf(e);
-  if (!k || nativeInput(e)) return;
+  if (!k || nativeInput(e, k)) return;
   e.preventDefault();
   if (e.repeat || keyState[k]) return;
   const now = performance.now();
@@ -568,14 +612,18 @@ addEventListener("keydown", (e) => {
   if (typeof autoT !== 'undefined') clearTimeout(autoT);
   keyState[k] = { t: now };
   if (k === "space") Scan.spaceDown();
-  else Scan.enterDown();
+  else {
+    Scan.enterDown();
+    if (canHoldPause()) beginPauseHold(keyState[k]);
+  }
 });
 addEventListener("keyup", (e) => {
   const k = keyOf(e);
   if (!k) return;
   const s = keyState[k];
   delete keyState[k];
-  if (nativeInput(e)) {
+  if (k === "enter") clearPauseHold();
+  if (nativeInput(e, k)) {
     if (s) Scan.cancelInput();
     return;
   }
@@ -585,6 +633,7 @@ addEventListener("keyup", (e) => {
   else Scan.enterUp();
 });
 function resetKeys() {
+  clearPauseHold();
   for (const k in keyState) delete keyState[k];
   Scan.cancelInput();
 }
@@ -598,6 +647,6 @@ function hints() {
   const h = acc().auto
     ? "One switch: press Enter to choose the highlighted option."
     : "Space moves to the next option. Enter chooses it.";
-  $("#barHint").textContent = h;
+  $("#barHint").textContent = h + " Hold Return to pause.";
   $("#menuHint").textContent = h;
 }

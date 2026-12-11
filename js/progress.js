@@ -1,7 +1,8 @@
 /* ======================= progress ======================= */
 if (game.guide === undefined) game.guide = 1;
 if (game.diff === undefined) game.diff = 1;
-if (game.nav === undefined) game.nav = 0;
+// Preserve old Full (0) and Compass only (1) saves; Hint only is new (2).
+if (![0, 1, 2].includes(game.nav)) game.nav = 0;
 const records = load("switchcity-records", {});
 const SPARE = [null, 5, 2],
   WORKS = [2, 4, 5];

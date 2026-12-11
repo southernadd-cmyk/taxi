@@ -78,6 +78,8 @@ Standalone switch controls include 50/100/200/300 ms input sensitivity (a cooldo
 
 When Exit Game is selected inside the Hub, Switch Cab sends the documented fixed `focusBackButton` message to its parent, after stopping local scanning and audio. Standalone offers a switch-accessible Back to Main Menu choice. Exiting during an animated drive retains the last completed junction rather than saving a partial turn.
 
+When continuing a saved ride, the game restores the most recent highlighted junction option if its stable ID and spoken description still match the saved checkpoint. Otherwise scanning begins at the blank step. This does not restore an unfinished animation or automatically select a driving action.
+
 ## Benny’s Hub integration
 
 Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead. In the Hub, graphics default to **Use Hub setting**, with per-game High, Standard or Low overrides. High retains the full visual effects; Standard uses a lower pixel ratio and retains target/police outlines without bloom; Low uses the Hub's pixel budget, disables shadows and bypasses post-processing. Antialiasing changes that require a new WebGL context are reported by the Hub as taking full effect next launch. Standalone retains its existing High/Low control.

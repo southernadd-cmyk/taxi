@@ -10,7 +10,8 @@ async function run(){
   const synth={getVoices:()=>voices,cancel(){},speak(u){utterance=u;calls.push([u.text,u.voice?.name]);u.onstart?.();}};
   const win={speechSynthesis:synth,Audio:class {constructor(){throw Error("partial recording must not be used");}},SwitchCabRecordedClips:{Settings:"aac17d5a33e06d1d.mp3"}};
   const storage={getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v};
-  const make=()=>new Function("window","localStorage","speechSynthesis","SpeechSynthesisUtterance",source+"\nreturn {Voice,requestPauseHelp};")(win,storage,synth,function(text){this.text=text});
+  let heldTicket;
+  const make=()=>new Function("window","localStorage","speechSynthesis","SpeechSynthesisUtterance","Scan",source+"\nreturn {Voice,requestPauseHelp};")(win,storage,synth,function(text){this.text=text},{holdForSpeech(t){heldTicket=t}});
   const V=make().Voice;
   assert.equal(JSON.parse(saved["switchcity-voice"]).voice,"");
   assert.equal(V.name(),"British Natural");
@@ -30,6 +31,10 @@ async function run(){
   hub.cycle();hub.toggle();assert.equal(await hub.speak("Back"),"disabled");
   assert.equal(calls.length,count,"Hub never calls standalone speech engine");
   assert.deepEqual(hubCalls,[...phrases,"cycle"]);
+  const api=make();const fallback=api.requestPauseHelp();assert.equal(heldTicket,fallback);assert.equal(hubCalls.at(-1),"forced:I need help","Hub fallback forces speech despite mute");
+  let request;const ticket={finished:Promise.resolve({reason:"ended"})};
+  win.NarbeCommunicationSpeech={help(fallback,text){request=text;return ticket}};
+  assert.equal(api.requestPauseHelp(),ticket);assert.equal(request,"I need help");assert.equal(heldTicket,ticket,"Hub speaker ticket controls scan hold");
   console.log("Single voice: menu titles, options, dynamic speech, preference migration, persistence, mute and Hub delegation passed");
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

@@ -6,7 +6,9 @@
 
 Switch Cab is a browser-based driving game designed for people who use one or two accessibility switches. Pick up passengers, plan routes, earn fares, dodge the police and explore a colourful city. There are no real-time driving deadlines: the world advances when you choose to move.
 
-Version 1.0 is the first feature-complete edition. Further updates will focus on real-world player feedback, accessibility and reliability.
+Version 1.0 is the first feature-complete edition. The December 2026 accessibility update builds on player feedback, with physical-switch playtesting, improved navigation and difficulty options, and stronger release checks.
+
+**Physical switch playthrough completed** (developer-confirmed). Automated browser testing also verifies standalone switch navigation and integration with Benny’s shared Hub modules. See [Accessibility testing](#accessibility-testing) for the scope of verification.
 
 ## Screenshots
 
@@ -47,6 +49,7 @@ At a junction, choose a direction or follow the GPS. Each move advances the othe
 ## What you can do
 
 - **Taxi shift:** pick up and deliver passengers, manage fuel, passenger patience and three seats, earn fares and progress through increasingly busy cities.
+- **Relaxed shift:** start directly from the main menu with unlimited fuel and passenger patience, no ambient police patrols and no rival cab. Optional triggered police chases can be disabled separately.
 - **Cruise:** explore at your own pace, collect coins and discover stunt opportunities.
 - **Daily challenge:** play a shared daily city and fare challenge and improve your personal record.
 - **Practice:** learn the basics, then practise carpooling, stunts and police evasion separately.
@@ -63,9 +66,9 @@ Switch Cab is designed around player-controlled pace, not reaction time. Setting
 | Switch scanning | Automatic or manual scanning, adjustable intervals, speech-aware timing, parking and braking |
 | Spoken information | Announces menus, choices and gameplay; Game information reads out fuel, passengers, directions, hazards and progress |
 | Voice | One device speech voice throughout, with a preference for available natural British English voices; player-selectable voice and speech toggle |
-| Visual access | Large text, high-contrast selection, simplified driving HUD and optional outlines |
+| Visual access | Large text, high-contrast selection and accepted-action confirmation, 64px minimum compact choice height, simplified driving HUD and optional outlines |
 | Motion and sound | Reduced-motion mode, steady police lights, north-up minimap option, independent music, engine and sound-effect controls |
-| Difficulty | Relaxed, Normal and Tough passenger settings; adjustable driving animation (Slow, Normal, Fast or Very fast) and police behaviour |
+| Difficulty | Relaxed, Normal and Tough; four driving animation speeds; optional police chases; GPS Full, Hint only or Off |
 | Safe navigation | Confirmations for destructive actions, purchases, resets and replacing a saved ride; retained selection when returning to menus |
 
 Driving animation speed controls only the time taken to travel between junctions. The optional Very fast setting takes roughly 1.2 seconds per block at full frame rate; Normal remains the default. Fuel, passenger patience, police turns, scoring and scan timing do not change. Reduced motion follows the device preference unless explicitly enabled. It uses a stable camera and minimap, steady effects and removes unnecessary animation without changing scoring or choices.
@@ -85,6 +88,23 @@ GPS has three settings: Full (route line, recommended road prioritised and eligi
 Start a Relaxed shift directly from the main menu, or choose a difficulty under Start a shift. Selecting a difficulty or browsing cities does not change your current preference or saved ride until you actually start the new ride (and confirm replacement if necessary). The selected difficulty applies to subsequent new shifts.
 
 An accepted choice displays a brief high-contrast "Selected" confirmation, separate from the scanning highlight and gameplay outcome banners. It works with standalone and Hub switches, mouse/touch and hold-to-pause without introducing an extra choice or delaying the action. It uses no flashing or animation.
+
+## Accessibility testing
+
+The December 2026 update has been checked against the [Benny’s Hub accessibility guide](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md), with the following evidence:
+
+| Check | Result |
+| --- | --- |
+| Physical accessibility switch playthrough | Completed, confirmed by the developer |
+| Automated input, speech, navigation, editor and gameplay regression tests | Passed |
+| Published-site package dependency validation | Passed |
+| Real Chromium browser: packaged game startup, Enter-only driving, pause, GPS settings, save, reload and exit | Passed |
+| Real Chromium browser: two-switch navigation, tablet target height and narrow-screen menu | Passed |
+| Same-origin iframe using actual upstream Hub shared modules | Passed: shared scanning settings, graphics inheritance, one-switch selection and return-to-Hub message |
+
+The browser results are recorded in [CI run #89](https://github.com/southernadd-cmyk/taxi/actions/runs/48830044641), associated with [PR #37](https://github.com/southernadd-cmyk/taxi/pull/37). The Hub test uses a pinned upstream revision and a test host, not an installation in the public Hub catalog.
+
+Physical switch playtesting and automated keyboard-emulation tests are complementary. The physical test is developer-reported; specific hardware models and a detailed session log are not recorded here. Audible speech on every target device, iOS Switch Control, Electron and a complete playthrough inside the public Hub remain unverified. These results do not constitute formal accessibility certification or approval by Benny’s Hub.
 
 ## Benny’s Hub integration
 
@@ -106,7 +126,7 @@ Open http://localhost:8000 in a browser with WebGL support. GitHub Pages also wo
 
 ## Project details
 
-Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. Before publishing, CI must pass real browser startup and navigation tests against the packaged website, plus an iframe integration test against a pinned revision of Benny's shared Hub modules. The deployed site receives a separate browser startup check. The longer gameplay/editor acceptance test is available on demand. These tests exercise keyboard-emulated switches; physical switch hardware, iOS platform scanning, desktop Electron and the full Hub catalog remain separate acceptance checks.
+Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. Before publishing, CI must pass real browser startup and navigation tests against the packaged website, plus an iframe integration test against a pinned revision of Benny's shared Hub modules. The deployed site receives a separate browser startup check. The longer gameplay/editor acceptance test is available on demand. The browser tests exercise keyboard-emulated switches and complement the completed developer-confirmed physical switch playthrough. iOS platform scanning, desktop Electron and the full Hub catalog remain separate acceptance checks.
 
 See [CREDITS.md](CREDITS.md) for model and library attribution and [LICENSE.txt](LICENSE.txt) for licensing.
 

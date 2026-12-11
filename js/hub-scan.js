@@ -44,7 +44,7 @@ function installHubScan() {
       const b=document.createElement("button");b.type="button";b.tabIndex=-1;
       if(it.html)b.innerHTML=it.html;else b.textContent=it.label;
       b.setAttribute("aria-label",it.say||it.label);
-      b.addEventListener("click",()=>{if(epoch===generation&&items.includes(it)){resetKeys();choose(it)}});
+      b.addEventListener("click",()=>{if(epoch===generation&&items.includes(it)){resetKeys();if(it.id==="help"&&!groupBack){quiet=true;controller?.open(items,{restoreId:it.id});quiet=false}choose(it)}});
       host.appendChild(b);return b;
     });
     const back=$("#editorBack");back.classList.toggle("hide",!groupBack);

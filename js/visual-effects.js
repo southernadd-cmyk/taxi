@@ -58,7 +58,10 @@ function renderFrame() {
   if (!renderer) return;
   const th = level && level.theme;
   renderer.toneMappingExposure = EXPO[th] || 0.88;
-  if (composer && game.gfx === 1) {
+  const quality = graphicsMode();
+  if (composer && quality !== "low") {
+    // Standard keeps useful target/police outlines but skips costly bloom.
+    bloomPass.enabled = quality === "high";
     bloomPass.strength = RM ? 0 : (BLOOM[th] ?? 0.2);
     updateOutlines();
     if (gradePass) gradePass.uniforms.vignette.value = mode === "play" ? 0.28 : 0.15;

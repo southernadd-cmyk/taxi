@@ -106,7 +106,7 @@ Open http://localhost:8000 in a browser with WebGL support. GitHub Pages also wo
 
 ## Project details
 
-Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. A browser acceptance test is also available on demand.
+Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. Before publishing, CI must pass real browser startup and navigation tests against the packaged website, plus an iframe integration test against a pinned revision of Benny's shared Hub modules. The deployed site receives a separate browser startup check. The longer gameplay/editor acceptance test is available on demand. These tests exercise keyboard-emulated switches; physical switch hardware, iOS platform scanning, desktop Electron and the full Hub catalog remain separate acceptance checks.
 
 See [CREDITS.md](CREDITS.md) for model and library attribution and [LICENSE.txt](LICENSE.txt) for licensing.
 

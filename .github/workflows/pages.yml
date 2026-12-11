@@ -25,6 +25,92 @@ jobs:
           for script in js/*.js; do node --check "$script" || exit 1; done
       - name: Verify packaged website
         run: node tests/package-site.cjs _site
+  # Startup and switch navigation against the exact publishable package
+  # must pass before any production deployment.
+  release-browser:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: switchcab-playwright-shell-1.51.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium --only-shell
+          node -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})' || npx playwright install-deps chromium
+      - name: Packaged browser acceptance
+        run: |
+          node tests/package-site.cjs _site
+          python3 -m http.server 8000 --directory _site > /tmp/switchcab-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          node tests/browser-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-release
+          path: browser-release.png
+          if-no-files-found: ignore
+  # Test against the actual Hub shared modules, pinned to an inspected
+  # upstream revision. No changes are made to the upstream Hub repository.
+  hub-browser:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: NARBEHOUSE/Narbehouse.github.io
+          ref: c5b5874ab6cf15957219cb6d510a0ea9390a3067
+          path: _hub-src
+          sparse-checkout: bennyshub/shared
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: switchcab-playwright-shell-1.51.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium --only-shell
+          node -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})' || npx playwright install-deps chromium
+      - name: Hub iframe integration
+        run: |
+          node tests/package-site.cjs _site
+          mkdir -p _hub-test/bennyshub/apps/games/SWITCHCAB
+          cp -r _site/. _hub-test/bennyshub/apps/games/SWITCHCAB/
+          cp -r _hub-src/bennyshub/shared _hub-test/bennyshub/
+          cp favicon.svg _hub-test/favicon.svg
+          cat > _hub-test/bennyshub/test-host.html <<'EOF'
+          <!doctype html><html><head><link rel="icon" href="/favicon.svg">
+          <script src="shared/platform.js"></script>
+          <script src="shared/scan-status-badge.js"></script>
+          <script src="shared/choice-scan.js"></script>
+          <script src="shared/scan-manager.js"></script>
+          <script src="shared/voice-manager.js"></script>
+          <script src="shared/graphics-quality.js"></script>
+          <script>window.receivedExit=false; window.addEventListener("message",e=>{if(e.origin===location.origin&&e.source===document.querySelector("iframe")?.contentWindow&&e.data?.action==="focusBackButton"){window.receivedExit=true;document.querySelector("iframe").remove();}});</script>
+          </head><body style="margin:0"><iframe title="Switch Cab" src="apps/games/SWITCHCAB/index.html" style="width:100vw;height:100vh;border:0"></iframe></body></html>
+          EOF
+          python3 -m http.server 8000 --directory _hub-test > /tmp/switchcab-hub.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/bennyshub/test-host.html >/dev/null && break; sleep 1; done
+          node tests/browser-hub.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-hub
+          path: browser-hub.png
+          if-no-files-found: ignore
   # Full real-browser acceptance remains available on demand. It is not a
   # publication gate: software WebGL timing has blocked already-tested fixes.
   browser:
@@ -48,7 +134,9 @@ jobs:
           node -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})' || npx playwright install-deps chromium
       - name: Browser smoke test
         run: |
-          python3 -m http.server 8000 > /tmp/switchcab-http.log 2>&1 &
+          node tests/package-site.cjs _site
+          python3 -m http.server 8000 --directory _site > /tmp/switchcab-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           node tests/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -58,7 +146,7 @@ jobs:
           if-no-files-found: ignore
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
+    needs: [test, release-browser, hub-browser]
     permissions:
       contents: read
       pages: write
@@ -80,3 +168,32 @@ jobs:
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+  live-check:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: switchcab-playwright-shell-1.51.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium --only-shell
+          node -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})' || npx playwright install-deps chromium
+      - name: Verify published game
+        env:
+          TEST_URL: https://southernadd-cmyk.github.io/taxi/
+          LIVE_CHECK: '1'
+        run: node tests/browser-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-live
+          path: browser-release.png
+          if-no-files-found: ignore

@@ -158,6 +158,28 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  quality="high";g.applyGraphicsQuality();assert(g.graphicsMode()==="high"&&g.graphicsPixelRatio(1920,1080)===2,"shared quality changes applied");
  assert(h.includes('"graphics-quality"')&&cam.includes("Promise.resolve(hubGraphics?.ready)")&&cam.indexOf("initializeRenderer();")<cam.indexOf("requestAnimationFrame(loop);")&&cam.includes("hubGraphics?.subscribe(applyGraphicsQuality)"),"Hub module, readiness and subscription wired");
  assert(fx.includes('quality !== "low"')&&fx.includes('bloomPass.enabled = quality === "high"'),"Standard preserves post-processing outlines without bloom; Low bypasses composer");
+ // Stable focus storage tied to a valid checkpoint, with no automatic activation.
+ const focusCode=turns.slice(turns.indexOf("let junctionScanActive"),turns.indexOf("function openJunction("));
+ const saveCode=turns.slice(turns.indexOf("function saveGame("),turns.indexOf("/* ---------- minimap ---------- */"));
+ const focusHarness=new Function(`let mode="play",modeKey="shift",testing=false,car={x:2,y:3,d:1,moving:false},level={id:"city",builtin:true},shift={},heat=0,turnNo=2,waiting=[],rival=null,cops=[],closed=new Set(),menu=false,hidden=false;
+ const data=new Map(),store=(k,v)=>data.set(k,JSON.parse(JSON.stringify(v))),load=(k,d)=>data.get(k)??d,saveProgress=()=>{},menuOpen=()=>menu,$=()=>({classList:{contains:()=>hidden}});
+ ${focusCode}
+ ${saveCode}
+ return {saveGame,savedGame,recordJunctionFocus,restoreJunctionFocus,matchingJunctionFocus,data,active(v){junctionScanActive=v},focus:()=>junctionFocus,menu(v){menu=v},testing(v){testing=v},moving(v){car.moving=v},setMode(v){modeKey=v}};
+ `)();
+ const fh=focusHarness,dir={id:"dir1",say:"Turn right",act(){throw Error("must never auto-select")}},other={id:"dir2",say:"Straight on"};
+ fh.saveGame();const first=fh.savedGame();fh.active(true);fh.recordJunctionFocus(dir);
+ assert(fh.data.get("switchcity-junction-focus").checkpoint===first.scanCheckpoint&&fh.focus().id==="dir1","highlight persisted against current checkpoint");
+ fh.menu(true);fh.recordJunctionFocus(other);fh.menu(false);assert(fh.focus().id==="dir1","pause menu cannot replace driving focus");
+ fh.moving(true);fh.recordJunctionFocus(other);fh.moving(false);assert(fh.focus().id==="dir1","movement cannot replace checkpoint focus");
+ fh.saveGame(true);assert(fh.savedGame().scanCheckpoint===first.scanCheckpoint,"settled exit preserves focus");
+ fh.restoreJunctionFocus(fh.savedGame());assert(fh.matchingJunctionFocus([other,dir],fh.focus())==="dir1","focus restored by stable identity after reorder");
+ assert(fh.matchingJunctionFocus([other],fh.focus())===null&&fh.matchingJunctionFocus([{...dir,say:"Police danger"}],fh.focus())===null&&fh.matchingJunctionFocus([{...dir,disabled:true}],fh.focus())===null,"unavailable or changed choice starts blank");
+ fh.recordJunctionFocus(null);assert(fh.focus()===null,"blank scan step persists");
+ fh.recordJunctionFocus(dir);fh.saveGame();assert(fh.focus()===null&&fh.savedGame().scanCheckpoint!==first.scanCheckpoint,"new checkpoint resets previous highlight");
+ fh.restoreJunctionFocus(first);assert(fh.focus()===null,"old checkpoint cannot restore unrelated focus");
+ fh.restoreJunctionFocus({});assert(fh.focus()===null,"legacy saves start blank");
+ assert(cam.includes("recordJunctionFocus(it)")&&turns.includes("matchingJunctionFocus(items, restoreFocus)")&&fs.readFileSync(path.join(__dirname,"../js/menus.js"),"utf8").includes('Scan.open(items, $("#opts"), speech, keepId)')&&fs.readFileSync(path.join(__dirname,"../js/hub-scan.js"),"utf8").includes("restoreId:keep??null"),"both scanner paths use stable restore IDs");
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

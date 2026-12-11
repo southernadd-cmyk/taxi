@@ -91,6 +91,7 @@ const DIRWORD = {
   "turn around": ["Turn around", "TURN AROUND", "around", "▼"],
 };
 window.onScanRender = (it, braked) => {
+  recordJunctionFocus(it);
   const f = $("#focus");
   if (mode === "play" && !menuOpen() && !$("#bar").classList.contains("hide") && it) {
     f.textContent = it.focus || it.label || "";

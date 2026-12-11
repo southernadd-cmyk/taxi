@@ -17,6 +17,22 @@ function navigationTests(input,menus,settings,shift,editor){
  const a=new Function("showMenu","savedGame","start",section+"\nreturn {confirmChoice,startNewShift};")((title,detail,items)=>modal={title,detail,items},()=>save,()=>started++);
  a.confirmChoice("Erase?", "Details","Erase",()=>confirmed++,()=>cancelled++);assert(modal.items[0].id==="cancel"&&modal.items[1].id==="confirm"&&confirmed===0,"separate confirmation cancel first");modal.items[0].act();assert(cancelled===1&&confirmed===0,"cancel harmless");modal.items[1].act();assert(confirmed===1,"explicit confirm");
  a.startNewShift("shift","x",()=>cancelled++);assert(started===0&&modal.title==="Replace saved ride?","existing save protected");modal.items[0].act();assert(started===0,"cancel preserves ride");modal.items[1].act();assert(started===1,"confirm starts ride");save=false;a.startNewShift("shift","x",()=>{});assert(started===2,"no extra confirmation without save");
+ const exitSource=menus.slice(menus.indexOf("function exitGame()"),menus.indexOf("function toMenuScene()"));
+ const makeExit=new Function("embedded","fail","moving","practice","testing",`let mode="play",modeKey=practice?"practice":"shift",car={moving},autoT=0,calls=[],menu;
+ const window={NarbeScanManager:embedded?{resetInputState(){calls.push("reset")}}:null};
+ window.parent=embedded?{postMessage(data,target){calls.push(["post",data,target]);if(fail)throw Error("unreachable")}}:window;
+ const clearTimeout=()=>calls.push("timer"),saveGame=()=>calls.push("save"),Voice={speak:()=>calls.push("speech")},Scan={close:()=>calls.push("scan")},suspendGameAudio=()=>calls.push("suspend"),resumeGameAudio=()=>calls.push("resume"),unlockAudio=()=>calls.push("unlock"),titleMenu=()=>calls.push("title"),showMenu=(title,detail,items)=>menu={title,detail,items};
+ ${exitSource}
+ exitGame();return {calls,menu};`);
+ let ex=makeExit(true,false,false,false,false);
+ assert(ex.calls.map(x=>Array.isArray(x)?x[0]:x).join(",")==="timer,save,speech,scan,reset,suspend,post","settled exit saves and stops input/audio before Hub message");
+ const msg=ex.calls.at(-1);assert(JSON.stringify(msg[1])==='{"action":"focusBackButton"}'&&msg[2]==="*"&&!ex.menu,"exact Hub contract, no private payload");
+ ex=makeExit(true,false,true,false,false);assert(!ex.calls.includes("save"),"mid-drive retains completed checkpoint");
+ ex=makeExit(true,false,false,true,false);assert(!ex.calls.includes("save"),"practice exit preserves real shift");
+ ex=makeExit(true,false,false,false,true);assert(!ex.calls.includes("save"),"editor test exit preserves real shift");
+ ex=makeExit(false,false,true,false,false);assert(ex.menu.detail.includes("last completed junction")&&!ex.calls.some(Array.isArray),"standalone does not message parent");
+ ex.menu.items[0].act();assert(ex.calls.slice(-3).join(",")==="resume,unlock,title","standalone return restores audio");
+ ex=makeExit(true,true,false,false,false);assert(ex.menu.items[0].id==="back","failed Hub post preserves switch-accessible fallback");
  assert(settings.includes('confirmChoice("Use two switches?"')&&settings.includes('garage.owned = [0]')&&settings.includes('shift = null;'),"auto scan warning and reset schema");
  assert(shift.includes('confirmChoice("Restart shift?"')&&editor.includes('confirmChoice("Delete " + l.name')&&editor.includes('confirmChoice("Discard changes?"')&&menus.includes('confirmChoice("Buy " + name'),"destructive actions use confirmations");return n;
 }

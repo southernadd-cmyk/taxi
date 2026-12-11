@@ -403,71 +403,121 @@ function buildMusic() {
 }
 buildSounds();
 function sfx(name, vol = 0.8) {
-  if (window.SafeAudio && game.sfx && SOUNDS[name]) {
-    const key = "switchcab-" + name;
-    SafeAudio.preload(key, SOUNDS[name]);
-    SafeAudio.play(key, vol);
-    return;
-  }
-  if (!game.sfx || !SOUNDS[name]) return;
+  if (!game.sfx || !SOUNDS[name] || audioSuspended || document.hidden) return;
   try {
+    if (window.SafeAudio) {
+      const key = "switchcab-" + name;
+      SafeAudio.preload(key, SOUNDS[name]);
+      SafeAudio.play(key, vol);
+      return;
+    }
     const a = new Audio(SOUNDS[name]);
     a.volume = vol;
-    a.play().catch(() => {});
+    activeEffects.add(a);
+    const done = () => activeEffects.delete(a);
+    a.addEventListener("ended", done, { once: true });
+    a.addEventListener("error", done, { once: true });
+    const p = a.play();
+    p?.catch?.(done);
   } catch (e) {}
 }
-// looping beds
-const loops = {};
-function loopAudio(name, vol) {
+// SafeAudio pools short effects; it has no public loop/volume/rate API.
+// Use dedicated HTML5 audio elements for continuous beds, never AudioContext.
+const loops = {}, activeEffects = new Set();
+let audioUnlocked = false, audioSuspended = false, audioEpoch = 0;
+function loopAudio(name) {
   if (!loops[name]) {
-    const a = new Audio(SOUNDS[name]);
-    a.loop = true;
-    a.volume = 0;
-    a.preservesPitch = false;
-    a.mozPreservesPitch = false;
-    a.webkitPreservesPitch = false;
-    loops[name] = a;
+    try {
+      const a = new Audio(SOUNDS[name]);
+      a.loop = true;
+      a.volume = 0;
+      a.preservesPitch = false;
+      a.mozPreservesPitch = false;
+      a.webkitPreservesPitch = false;
+      loops[name] = a;
+    } catch (_) { return null; }
   }
   return loops[name];
 }
-let audioUnlocked = false;
+function pauseAudio() {
+  audioEpoch++;
+  audioUnlocked = false;
+  for (const a of Object.values(loops)) {
+    try { a.volume = 0; a.pause(); } catch (_) {}
+  }
+  for (const a of activeEffects) { try { a.pause(); } catch (_) {} }
+  activeEffects.clear();
+  try { window.SafeAudio?.stopAll?.(); } catch (_) {}
+}
+function suspendGameAudio() {
+  audioSuspended = true;
+  pauseAudio();
+}
+function resumeGameAudio() {
+  audioSuspended = false;
+  // Playback is retried from the next trusted switch or pointer gesture.
+}
 function unlockAudio() {
-  if (audioUnlocked) return;
+  if (audioUnlocked || audioSuspended || document.hidden) return;
   audioUnlocked = true;
-  ["engine", "siren", "music"].forEach((n) => {
+  const epoch = audioEpoch;
+  for (const n of ["engine", "siren", "music"]) {
     const a = loopAudio(n);
-    a.play().catch(() => {
-      audioUnlocked = false;
-    });
-  });
+    if (!a || !a.paused) continue;
+    try {
+      a.play()?.then?.(() => {
+        if (epoch !== audioEpoch || audioSuspended || document.hidden) a.pause();
+      }, () => { if (epoch === audioEpoch) audioUnlocked = false; });
+    } catch (_) { audioUnlocked = false; }
+  }
 }
 addEventListener("keydown", unlockAudio);
 addEventListener("pointerdown", unlockAudio);
-let speaking = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) suspendGameAudio();
+  else resumeGameAudio();
+});
+addEventListener("pagehide", suspendGameAudio);
+addEventListener("pageshow", () => { if (!document.hidden) resumeGameAudio(); });
+window.NarbePlatform?.lifecycle?.onActivity?.(active => {
+  if (active && !document.hidden) resumeGameAudio();
+  else suspendGameAudio();
+});
+window.NarbePlatform?.lifecycle?.onClose?.(suspendGameAudio);
+let speaking = false, speechEpoch = 0;
 {
   const raw = Voice.speak;
-  Voice.speak = function (t) {
-    const p = raw(t);
-    if (t) {
-      speaking = true;
-      p.then(() => (speaking = false));
-    }
+  Voice.speak = function (t, options) {
+    const p = raw.call(Voice, t, options);
+    const epoch = ++speechEpoch;
+    speaking = !!t;
+    Promise.resolve(p).then(() => { if (epoch === speechEpoch) speaking = false; },
+      () => { if (epoch === speechEpoch) speaking = false; });
     return p;
   };
 }
 function updateLoops(state) {
-  // state: {engine:0..1 rate, siren:0..1}
-  const m = loopAudio("music"),
-    e = loopAudio("engine"),
-    s = loopAudio("siren");
+  if (!audioUnlocked || audioSuspended || document.hidden) return;
+  const m = loops.music, e = loops.engine, s = loops.siren;
   const tm = game.music ? (speaking ? 0.12 : 0.32) : 0;
-  m.volume += (tm - m.volume) * 0.08;
   const te = game.engine && state.engineOn ? 0.14 + state.rate * 0.1 : 0;
-  e.volume += (te - e.volume) * 0.1;
-  e.playbackRate = 0.7 + state.rate * 0.9;
   const ts = game.sfx ? state.siren * 0.35 : 0;
-  s.volume += (ts - s.volume) * 0.1;
+  if (m) m.volume = game.music ? m.volume + (tm - m.volume) * 0.08 : 0;
+  if (e) {
+    e.volume = game.engine ? e.volume + (te - e.volume) * 0.1 : 0;
+    e.playbackRate = 0.7 + state.rate * 0.9;
+  }
+  if (s) s.volume = game.sfx ? s.volume + (ts - s.volume) * 0.1 : 0;
 }
+function syncSoundEffects() {
+  window.SafeAudio?.setEnabled?.(!!game.sfx);
+  if (!game.sfx) {
+    for (const a of activeEffects) { try { a.pause(); } catch (_) {} }
+    activeEffects.clear();
+    if (loops.siren) loops.siren.volume = 0;
+  }
+}
+syncSoundEffects();
 // direction earcons on scan focus
 function scanFocus(it) {
   if (!it) return;

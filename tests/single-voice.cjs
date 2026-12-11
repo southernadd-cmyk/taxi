@@ -35,6 +35,33 @@ async function run(){
   let request;const ticket={finished:Promise.resolve({reason:"ended"})};
   win.NarbeCommunicationSpeech={help(fallback,text){request=text;return ticket}};
   assert.equal(api.requestPauseHelp(),ticket);assert.equal(request,"I need help");assert.equal(heldTicket,ticket,"Hub speaker ticket controls scan hold");
+  // Exercise the actual audio lifecycle and Voice wrapper with simulated HTML5 media.
+  const sound=fs.readFileSync(path.join(root,"js/sound.js"),"utf8");
+  const playback=sound.slice(sound.indexOf("function sfx("),sound.indexOf("// direction earcons"));
+  const harness=new Function(`const SOUNDS={engine:"engine",siren:"siren",music:"music",hover:"hover"},game={music:true,engine:true,sfx:true},events={},docEvents={},effects=[],calls=[],window={};
+ const document={hidden:false,addEventListener:(name,fn)=>docEvents[name]=fn};
+ const addEventListener=(name,fn)=>events[name]=fn;
+ const SafeAudio=window.SafeAudio={preload:(...a)=>calls.push(["preload",...a]),play:(...a)=>calls.push(["play",...a]),stopAll:()=>calls.push(["stop"]),setEnabled:v=>calls.push(["enable",v])};
+ class Audio {constructor(src){this.src=src;this.volume=0;this.paused=true;effects.push(this)}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}addEventListener(){}}
+ const Voice={speak:(t,o)=>{calls.push(["voice",t,o]);return Promise.resolve("ended")}};
+ ${playback}
+ return {game,events,docEvents,document,loops,effects,calls,Voice,sfx,updateLoops,syncSoundEffects,suspendGameAudio,resumeGameAudio};`)();
+ assert.equal(harness.effects.length,0,"no loop allocation before activation");
+ harness.events.keydown();await Promise.resolve();
+ assert.equal(harness.effects.length,3,"exactly one HTML5 element per loop");
+ assert.ok(harness.effects.every(a=>a.loop&&!a.paused));
+ harness.updateLoops({engineOn:true,rate:1,siren:1});
+ assert.ok(harness.loops.music.volume>0&&harness.loops.engine.volume>0&&harness.loops.siren.volume>0);
+ assert.equal(harness.loops.engine.playbackRate,1.6);
+ harness.sfx("hover",0.5);assert.deepEqual(harness.calls.at(-1),["play","switchcab-hover",0.5],"short effects use SafeAudio");
+ harness.game.sfx=false;harness.syncSoundEffects();harness.updateLoops({engineOn:true,rate:1,siren:1});
+ assert.equal(harness.loops.siren.volume,0);assert.ok(harness.loops.music.volume>0&&harness.loops.engine.volume>0,"independent music and engine controls");
+ harness.game.music=false;harness.game.engine=false;harness.updateLoops({engineOn:true,rate:1,siren:1});assert.equal(harness.loops.music.volume,0);assert.equal(harness.loops.engine.volume,0);
+ await harness.Voice.speak("I need help",{force:true});assert.deepEqual(harness.calls.at(-1),["voice","I need help",{force:true}],"ducking wrapper forwards forced speech");
+ harness.document.hidden=true;harness.docEvents.visibilitychange();assert.ok(harness.effects.every(a=>a.paused&&a.volume===0),"hidden page stops loops");
+ harness.events.keydown();assert.ok(harness.effects.every(a=>a.paused),"hidden page cannot restart audio");
+ harness.document.hidden=false;harness.docEvents.visibilitychange();harness.events.keydown();await Promise.resolve();assert.equal(harness.effects.length,3);assert.ok(harness.effects.every(a=>!a.paused),"resume reuses existing elements");
+ harness.suspendGameAudio();assert.ok(harness.effects.every(a=>a.paused),"exit stops loops");
   console.log("Single voice: menu titles, options, dynamic speech, preference migration, persistence, mute and Hub delegation passed");
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

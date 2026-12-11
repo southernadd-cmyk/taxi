@@ -34,6 +34,21 @@ const localAcc = Object.assign(
   },
   load("switchcity-access", {}),
 );
+const SCAN_SENSITIVITIES = [50, 100, 200, 300];
+function cycleSensitivity() {
+  const manager = window.NarbeScanManager;
+  if (manager?.cycleInputSensitivity) manager.cycleInputSensitivity();
+  else {
+    localAcc.inputSensitivity = SCAN_SENSITIVITIES[(SCAN_SENSITIVITIES.indexOf(localAcc.inputSensitivity) + 1) % SCAN_SENSITIVITIES.length];
+    store("switchcity-access", localAcc);
+  }
+}
+function setLocalScanOption(key, value) {
+  if (window.NarbeScanManager) return;
+  localAcc[key] = value;
+  store("switchcity-access", localAcc);
+  Scan.retime();
+}
 function normParking(p) {
   p = String(p || "off").toLowerCase();
   return p.includes("auto") ? "auto" : p.includes("chos") || p.includes("when") ? "chosen" : "off";
@@ -55,7 +70,7 @@ function acc() {
   return {
     auto: localAcc.autoScan,
     interval: localAcc.scanInterval,
-    sens: localAcc.inputSensitivity,
+    sens: SCAN_SENSITIVITIES.includes(localAcc.inputSensitivity) ? localAcc.inputSensitivity : 50,
     parking: normParking(localAcc.parking),
     loops: localAcc.parkLoops,
     brake: localAcc.spaceBrake,
@@ -422,7 +437,8 @@ let Scan = (() => {
       render();
       pending = titleSpeech ? Voice.speak(titleSpeech) : null;
       if (i >= 0) { scanFocus(items[i]); announce(); }
-      schedule();
+      if (keepId == null && el === $("#menuList") && acc().auto && acc().parking !== "off") park();
+      else schedule();
     },
     // a row inside a task: loops through its items and one Back stop; startId re-lands on an item
     enterGroup(list, el, onBack, startId, speech) {
@@ -489,10 +505,13 @@ let Scan = (() => {
       if (speech?.finished) Promise.resolve(speech.finished).then(release, release);
     },
     retime() {
-      if (!acc().auto && (braked || parked)) {
-        braked = false; parked = false; brakeResume = false;
-        $("#status").classList.add("hide"); render();
+      const a = acc();
+      if (!a.auto || !a.brake) { braked = false; brakeResume = false; }
+      if (parked && (!a.auto || a.parking === "off")) {
+        parked = false; loops = 0;
+        $("#status").classList.add("hide");
       }
+      render();
       if (items.length) schedule();
     },
     spaceDown() {
@@ -580,7 +599,8 @@ let Scan = (() => {
 
 /* ======================= keys: act on release, sensitivity cooldown ======================= */
 const keyState = {};
-let lastAccepted = -Infinity;
+let lastAcceptedRelease = -Infinity;
+const lastKeyRelease = {};
 // The gameplay hold works even when the junction scanner is closed during a drive.
 let pauseHoldTimer = null, pauseCueTimer = null, pauseHoldBadge = null;
 function canHoldPause() {
@@ -639,11 +659,10 @@ addEventListener("keydown", (e) => {
   e.preventDefault();
   if (e.repeat || keyState[k]) return;
   const now = performance.now();
-  if (!window.NarbeScanManager && now - lastAccepted < acc().sens) {
+  if (!window.NarbeScanManager && (now - lastAcceptedRelease < acc().sens || now - (lastKeyRelease[k] ?? -Infinity) < acc().sens)) {
     keyState[k] = { rejected: true };
     return;
   }
-  lastAccepted = now;
   if (typeof autoT !== 'undefined') clearTimeout(autoT);
   keyState[k] = { t: now };
   if (k === "space") Scan.spaceDown();
@@ -663,7 +682,9 @@ addEventListener("keyup", (e) => {
     return;
   }
   e.preventDefault();
+  if (s && !window.NarbeScanManager) lastKeyRelease[k] = performance.now();
   if (!s || s.rejected) return;
+  if (!window.NarbeScanManager) lastAcceptedRelease = performance.now();
   if (k === "space") Scan.spaceUp();
   else Scan.enterUp();
 });

@@ -229,7 +229,9 @@ function start(k, levelId, lvObj) {
     banner(daily ? "Daily challenge" : "Shift start", "Three strikes and you are out");
     openJunction(
       (daily ? "Daily challenge. Everyone gets the same city and fares today. " : "Your shift starts now. ") +
-        "Your cab has three seats. Collect passengers, drop them off before they lose patience, and keep away from the police. Three strikes or an empty fuel tank ends the shift. " +
+        (game.diff === 0
+          ? "Relaxed shift. Your cab has three seats. Fuel and passenger patience are unlimited. There are no police patrols or rival taxis. Optional police chases can still occur when enabled. "
+          : "Your cab has three seats. Collect passengers, drop them off before they lose patience, and keep away from the police. Three strikes or an empty fuel tank ends the shift. ") +
         guidance(),
     );
   } else {

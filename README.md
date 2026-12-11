@@ -76,7 +76,7 @@ The Pause menu includes **I Need Help**, an intentional request for a helper, se
 
 ## Benny’s Hub integration
 
-Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead.
+Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead. In the Hub, graphics default to **Use Hub setting**, with per-game High, Standard or Low overrides. High retains the full visual effects; Standard uses a lower pixel ratio and retains target/police outlines without bloom; Low uses the Hub's pixel budget, disables shadows and bypasses post-processing. Antialiasing changes that require a new WebGL context are reported by the Hub as taking full effect next launch. Standalone retains its existing High/Low control.
 
 The game is independently available on GitHub Pages; inclusion in Benny’s Hub is a separate decision by its maintainers.
 

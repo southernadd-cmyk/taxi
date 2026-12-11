@@ -53,21 +53,38 @@ function showBar(items, speech, detail = "") {
   resize();
 }
 function exitGame() {
+  clearTimeout(autoT);
+  // Save only a settled junction: the existing save format does not serialize
+  // an in-flight turn, so exiting mid-drive must retain the last valid checkpoint.
+  const midDrive = mode === "play" && modeKey !== "practice" && !testing && car.moving;
+  if (mode === "play" && modeKey !== "practice" && !testing && !car.moving) saveGame();
   Voice.speak("Exit game");
   if (window.parent !== window && window.NarbeScanManager) {
     Scan.close();
     window.NarbeScanManager?.resetInputState?.();
     suspendGameAudio();
     try {
-      window.parent.postMessage({ action: "focusBackButton" }, location.origin);
-    } catch (e) {}
-    return;
+      // NARBE's documented return-to-Hub message. No progress, credentials
+      // or personal data are sent; the receiver may use a different origin.
+      window.parent.postMessage({ action: "focusBackButton" }, "*");
+      return;
+    } catch (_) {
+      // Keep a switch-accessible recovery route if the parent cannot be reached.
+    }
   }
+  suspendGameAudio();
+  const detail = midDrive
+    ? "You can close this tab now. Your last completed junction is saved."
+    : "You can close this tab now. Saved progress is kept.";
   showMenu(
     "Exit Game",
-    "You can close this tab now. Your progress is saved.",
-    [{ id: "back", label: "⬅️  Back to Main Menu", say: "Back to main menu", act: titleMenu }],
-    "You can close this tab now. Your progress is saved.",
+    detail,
+    [{ id: "back", label: "⬅️  Back to Main Menu", say: "Back to main menu", act: () => {
+      resumeGameAudio();
+      unlockAudio();
+      titleMenu();
+    } }],
+    detail,
   );
 }
 function toMenuScene() {

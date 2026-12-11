@@ -66,6 +66,19 @@ function gameStatusDetail(back,id) {
     {id:"back",label:"⬅️ Back",say:"Back to game information",act:()=>gameStatusMenu(back,id)}
   ],section.detail);
 }
+// The render loop stops progressing the active turn while a menu is open.
+// Resume that turn, rather than opening a junction or resetting movement.
+function continueDrive() {
+  if (car.moving) {
+    Scan.close();
+    hideMenu();
+    resize();
+  } else {
+    hideMenu();
+    if (modeKey === "practice") practiceJunction();
+    else openJunction(game.guide ? guidance() : "");
+  }
+}
 function pauseMenu(keepId) {
   if (modeKey === 'practice') return practicePause(keepId);
   restartArmed = false;
@@ -77,22 +90,19 @@ function pauseMenu(keepId) {
       id: "continue",
       label: "▶️  Continue",
       say: "Continue",
-      act: () => {
-        hideMenu();
-        openJunction(game.guide ? guidance() : "");
-      },
+      act: continueDrive,
     },
-    { id: "status", label: "🔊 Game information", say: "Game information. Hear fuel, passengers, directions and hazards.", act: () => gameStatusMenu(() => pauseMenu("status")) },
     {
       id: "help",
       label: "💬  Help",
       say: "Help",
       act: () => Voice.speak(guidance(true) || "Cruise around. Listen for coins and ramps at each junction."),
     },
+    { id: "status", label: "🔊 Game information", say: "Game information. Hear fuel, passengers, directions and hazards.", act: () => gameStatusMenu(() => pauseMenu("status")) },
     { id: "settings", label: "⚙️  Settings", say: "Settings", act: () => settingsMenu(() => pauseMenu("settings")) },
   ];
   if (shift) {
-    items.splice(1, 0, {
+    items.splice(2, 0, {
       id: "restart", label: "🔄 Restart shift", say: "Restart shift",
       act: () => confirmChoice("Restart shift?", "Your current shift will be lost.", "Restart shift",
         () => { hideMenu(); start(modeKey, level.id); }, () => pauseMenu("restart")),

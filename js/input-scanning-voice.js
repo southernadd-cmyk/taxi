@@ -158,12 +158,12 @@ const Voice = {
   },
   // Every standalone phrase uses the same selected speech synthesis voice.
   // Inside Benny's Hub, the shared voice manager remains the sole authority.
-  speak(text) {
+  speak(text, { force = false } = {}) {
     finishLocalSpeech?.("cancelled");
     Voice.latestTicket = null;
     const M = window.NarbeVoiceManager;
     const p = new Promise((resolve) => {
-      if (!text || !Voice.enabled()) { resolve("disabled"); return; }
+      if (!text || (!force && !Voice.enabled())) { resolve("disabled"); return; }
       let settled = false, cap, startup;
       const finish = (reason) => {
         if (settled) return;
@@ -176,7 +176,7 @@ const Voice = {
       cap = setTimeout(() => finish("timeout"), Math.min(10000, 600 + text.length * 70));
       if (M && M.speak) {
         try {
-          const ticket = M.speak(text);
+          const ticket = M.speak(text, { force });
           Voice.latestTicket = ticket;
           if (ticket?.finished) Promise.resolve(ticket.finished).then(
             result => finish(result?.reason === "end" ? "ended" : result?.reason || "ended"), () => finish("error")
@@ -205,6 +205,22 @@ const Voice = {
   },
 };
 
+// Deliberate communication, separate from gameplay guidance and scan TTS.
+function requestPauseHelp() {
+  const message = "I need help";
+  const fallback = () => {
+    if (window.NarbeVoiceManager?.speak) return window.NarbeVoiceManager.speak(message, { force: true });
+    return { finished: Voice.speak(message, { force: true }) };
+  };
+  let ticket;
+  try {
+    const communication = window.NarbeCommunicationSpeech;
+    ticket = communication?.help ? communication.help(fallback, message) : fallback();
+  } catch (_) { ticket = fallback(); }
+  Scan.holdForSpeech?.(ticket);
+  return ticket;
+}
+
 /* ======================= choice scanner (§4 contract) ======================= */
 let Scan = (() => {
   // root lists: blank -1 step, parking. groups (rows): wrap through items plus one Back stop, no -1.
@@ -220,7 +236,11 @@ let Scan = (() => {
     pending = null,
     group = null,
     labelTok = 0;
-  let enterHeld = false;
+  let enterHeld = false, helpHold = null;
+  function clearHelpHold() {
+    if (helpHold) clearTimeout(helpHold.timer);
+    helpHold = null;
+  }
   let holdT = null,
     backT = null,
     backing = false;
@@ -268,7 +288,7 @@ let Scan = (() => {
   function schedule() {
     clearTimers();
     const a = acc();
-    if (!a.auto || parked || braked || enterHeld || !items.length) return;
+    if (!a.auto || parked || braked || enterHeld || helpHold || !items.length) return;
     const t = ticket;
     const go = () => {
       if (t !== ticket) return;
@@ -371,6 +391,7 @@ let Scan = (() => {
     schedule();
   }
   function reset(list, el) {
+    clearHelpHold();
     resetKeys();
     clearTimers();
     labelTok++;
@@ -435,6 +456,7 @@ let Scan = (() => {
       schedule();
     },
     close() {
+      clearHelpHold();
       resetKeys();
       clearTimers();
       labelTok++;
@@ -452,6 +474,19 @@ let Scan = (() => {
       }
       $("#status").classList.add("hide");
       const backButton = $("#editorBack"); if (backButton) backButton.classList.add("hide");
+    },
+    holdForSpeech(speech) {
+      clearHelpHold();
+      clearTimers();
+      const hold = helpHold = {};
+      const release = () => {
+        if (helpHold !== hold) return;
+        clearHelpHold();
+        pending = null;
+        schedule();
+      };
+      hold.timer = setTimeout(release, 12000);
+      if (speech?.finished) Promise.resolve(speech.finished).then(release, release);
     },
     retime() {
       if (!acc().auto && (braked || parked)) {

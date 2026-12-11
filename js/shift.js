@@ -76,7 +76,7 @@ function continueDrive() {
   } else {
     hideMenu();
     if (modeKey === "practice") practiceJunction();
-    else openJunction(game.guide ? guidance() : "");
+    else openJunction(game.guide ? guidance() : "", typeof junctionFocus !== "undefined" ? junctionFocus : null);
   }
 }
 function pauseMenu(keepId) {
@@ -161,6 +161,9 @@ function setPlayerVisible(v) {
   }
 }
 function enterPlay(k, levelId, lvObj) {
+  junctionScanActive = false;
+  junctionCheckpoint = null;
+  junctionFocus = null;
   resetMenuStyle();
   modeKey = k;
   mode = "play";
@@ -280,5 +283,7 @@ function resume(sg) {
   planCops();
   refreshMarkers();
   banner("Welcome back", shift ? "Level " + shift.level : "Cruise");
-  openJunction("Welcome back. " + guidance(true));
+  restoreJunctionFocus(sg);
+  if (!junctionCheckpoint) saveGame(); // upgrade older saves without a focus checkpoint
+  openJunction("Welcome back. " + guidance(true), junctionFocus);
 }

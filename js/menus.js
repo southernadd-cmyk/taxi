@@ -41,7 +41,8 @@ function startNewShift(k, levelId, back) {
 function hideMenu() {
   $("#menu").classList.add("hide");
 }
-function showBar(items, speech, detail = "") {
+function showBar(items, speech, detail = "", keepId = null, isJunction = false) {
+  junctionScanActive = isJunction;
   const prompt = $("#choicePrompt");
   if (prompt) {
     prompt.textContent = detail;
@@ -49,7 +50,7 @@ function showBar(items, speech, detail = "") {
   }
   $("#bar").classList.remove("hide");
   hints();
-  Scan.open(items, $("#opts"), speech);
+  Scan.open(items, $("#opts"), speech, keepId);
   resize();
 }
 function exitGame() {
@@ -57,7 +58,7 @@ function exitGame() {
   // Save only a settled junction: the existing save format does not serialize
   // an in-flight turn, so exiting mid-drive must retain the last valid checkpoint.
   const midDrive = mode === "play" && modeKey !== "practice" && !testing && car.moving;
-  if (mode === "play" && modeKey !== "practice" && !testing && !car.moving) saveGame();
+  if (mode === "play" && modeKey !== "practice" && !testing && !car.moving) saveGame(true);
   Voice.speak("Exit game");
   if (window.parent !== window && window.NarbeScanManager) {
     Scan.close();

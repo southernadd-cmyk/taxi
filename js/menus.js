@@ -57,7 +57,7 @@ function exitGame() {
   if (window.parent !== window && window.NarbeScanManager) {
     Scan.close();
     window.NarbeScanManager?.resetInputState?.();
-    window.SafeAudio?.stopAll?.();
+    suspendGameAudio();
     try {
       window.parent.postMessage({ action: "focusBackButton" }, location.origin);
     } catch (e) {}

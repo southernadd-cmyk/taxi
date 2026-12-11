@@ -70,7 +70,8 @@ function practicePause(keepId) {
   showMenu("Practice paused", "Your cab is waiting.",
     [
       { id: "continue", label: "▶️  Continue", say: "Continue", act: continueDrive },
-      { id: "help", label: "💬 Help / Hear instructions", say: "Help. Hear instructions", act: () => Voice.speak(practiceInstruction()) },
+      { id: "help", label: "💬 I Need Help", say: "I need help", act: () => requestPauseHelp() },
+      { id: "instructions", label: "🔊 Hear instructions", say: "Hear instructions", act: () => Voice.speak(practiceInstruction()) },
       { id: "status", label: "🔊 Game information", say: "Game information", act: () => gameStatusMenu(() => practicePause("status")) },
       { id: "settings", label: "⚙️  Settings", say: "Settings", act: () => settingsMenu(() => practicePause("settings")) },
       { id: "restart", label: "🔄  Restart practice", say: "Restart practice", act: () => shift.practice ? startAdvancedPractice(shift.practice.kind) : startPractice() },

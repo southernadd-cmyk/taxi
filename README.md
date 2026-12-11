@@ -84,6 +84,8 @@ GPS has three settings: Full (route line, recommended road prioritised and eligi
 
 Start a Relaxed shift directly from the main menu, or choose a difficulty under Start a shift. Selecting a difficulty or browsing cities does not change your current preference or saved ride until you actually start the new ride (and confirm replacement if necessary). The selected difficulty applies to subsequent new shifts.
 
+An accepted choice displays a brief high-contrast "Selected" confirmation, separate from the scanning highlight and gameplay outcome banners. It works with standalone and Hub switches, mouse/touch and hold-to-pause without introducing an extra choice or delaying the action. It uses no flashing or animation.
+
 ## Benny’s Hub integration
 
 Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead. In the Hub, graphics default to **Use Hub setting**, with per-game High, Standard or Low overrides. High retains the full visual effects; Standard uses a lower pixel ratio and retains target/police outlines without bloom; Low uses the Hub's pixel budget, disables shadows and bypasses post-processing. Antialiasing changes that require a new WebGL context are reported by the Hub as taking full effect next launch. Standalone retains its existing High/Low control.

@@ -66,7 +66,6 @@ function practiceArrive(caught = false) {
   practiceJunction();
 }
 function practicePause(keepId) {
-  clearTimeout(autoT);
   hideArrows();
   showMenu("Practice paused", "Your cab is waiting.",
     [

@@ -72,6 +72,8 @@ Reduced motion follows the device preference unless explicitly enabled. It uses 
 
 Accessibility is an ongoing commitment, not a claim of formal certification. Feedback from switch users, families, educators and assistive technology specialists is welcome.
 
+The Pause menu includes **I Need Help**, an intentional request for a helper, separate from **Hear instructions**. The help message is spoken even when ordinary scanning speech is muted, using the Hub communication speaker when enabled. Standalone uses the device voice. Automatic scanning waits for the message (with a bounded recovery timeout).
+
 ## Benny’s Hub integration
 
 Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead.

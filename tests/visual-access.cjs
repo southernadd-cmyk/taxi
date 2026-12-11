@@ -110,7 +110,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  hv=hud.render(true,"editor");assert(!hv.simple&&hv.mission.innerHTML.includes("City"),"editor unaffected");
  assert(h.includes("#hud.simple-driving #mm")&&h.includes("#hud.simple-driving .pbar"),"optional map and redundant progress bar hidden");
  const mapSource=turns.slice(turns.indexOf("function minimapRotation("),turns.indexOf("/* ---------- render loop ---------- */"));
- const mapHarness=new Function(`let RM=false,game={},mode="play",car={d:0,ang:0},G=9,NODE=22,EXT=176,DX=[0,1,0,-1],DZ=[-1,0,1,0],closed=new Set(),goodies={},waiting=[{x:2,y:3,size:"LONG",col:0xffffff}],shift={onboard:[{dest:[4,4]}]},cops=[],mm={width:360};
+ const mapHarness=new Function(`let RM=false,game={nav:0},mode="play",modeKey="shift",car={d:0,ang:0},G=9,NODE=22,EXT=176,DX=[0,1,0,-1],DZ=[-1,0,1,0],closed=new Set(),goodies={},waiting=[{x:2,y:3,size:"LONG",col:0xffffff}],shift={onboard:[{dest:[4,4]}]},cops=[],mm={width:360};
  let angle=0,stack=[],texts=[],arrows=[],rotations=[];const pos=()=>[88,88],routeNodes=()=>[];
  const mx={save(){stack.push(angle)},restore(){angle=stack.pop()},translate(){},rotate(a){angle+=a;rotations.push(a)},clearRect(){},fillRect(){},beginPath(){},moveTo(x,y){if(x===0&&y===-22)arrows.push(angle)},lineTo(){},stroke(){},arc(){},fill(){},rect(){},closePath(){},fillText(label){texts.push([label,angle])}};
  ${mapSource}

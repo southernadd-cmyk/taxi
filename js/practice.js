@@ -66,12 +66,13 @@ function practiceArrive(caught = false) {
   practiceJunction();
 }
 function practicePause(keepId) {
+  clearTimeout(autoT);
   hideArrows();
   showMenu("Practice paused", "Your cab is waiting.",
     [
-      { id: "continue", label: "▶️  Continue", say: "Continue", act: () => { hideMenu(); practiceJunction(); } },
+      { id: "continue", label: "▶️  Continue", say: "Continue", act: continueDrive },
+      { id: "help", label: "💬 Help / Hear instructions", say: "Help. Hear instructions", act: () => Voice.speak(practiceInstruction()) },
       { id: "status", label: "🔊 Game information", say: "Game information", act: () => gameStatusMenu(() => practicePause("status")) },
-      { id: "help", label: "🔊  Hear instructions", say: "Hear instructions", act: () => Voice.speak(practiceInstruction()) },
       { id: "settings", label: "⚙️  Settings", say: "Settings", act: () => settingsMenu(() => practicePause("settings")) },
       { id: "restart", label: "🔄  Restart practice", say: "Restart practice", act: () => shift.practice ? startAdvancedPractice(shift.practice.kind) : startPractice() },
       { id: "back", label: "🏠  Main menu", say: "Main menu", act: titleMenu },

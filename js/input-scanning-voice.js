@@ -16,6 +16,8 @@ const game = Object.assign(
   { speed: 1, wait: 0, cops: 1, sfx: true, cam: 0, flash: false, motion: false, gfx: 1, ui: 0, music: true, engine: true },
   load("switchcity-settings", {}),
 );
+// Keep existing speed indices; repair invalid stored preferences.
+if (!Number.isInteger(game.speed) || game.speed < 0 || game.speed > 3) game.speed = 1;
 function saveGameSettings() {
   store("switchcity-settings", game);
 }

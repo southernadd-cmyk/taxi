@@ -1,7 +1,8 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const source=fs.readFileSync(path.join(__dirname,"../js/turns-carpool-police.js"),"utf8");
 const code=source.slice(source.indexOf("function dareGoal("),source.indexOf("function dareProgress("));
-const run=new Function(code+`
+const outcomeCode=source.slice(source.indexOf("let automaticSpeech"),source.indexOf("function takeTips()"));
+const run=new Function(outcomeCode+code+`
 let pendingDares=[], shift={onboard:[]}, game={guide:false}, saved=0, bar, spoken=[], junction;
 function tip(){} function takeTips(){return "Extra tutorial."} function updateHud(){} function saveGame(){saved++} function sfx(){} function guidance(){return ""}
 function showBar(items,speech,detail){bar={items,speech,detail}}

@@ -290,7 +290,7 @@ function guidance(full) {
   let s = "";
   if (t) {
     const n = moves(car.x, car.y, t[0], t[1]);
-    if (game.nav) {
+    if (game.nav === 1 && modeKey !== 'practice') {
       const dx = t[0] - car.x,
         dy = t[1] - car.y;
       const parts = [];
@@ -512,6 +512,7 @@ function patrolDir(c) {
 }
 function planCops() {
   while (intentGroup.children.length) intentGroup.remove(intentGroup.children[0]);
+  removeRelaxedPatrols();
   let spotted = false;
   cops.forEach((c, i) => {
     if (!c.chasing && moves(c.x, c.y, car.x, car.y) <= SPOT[game.cops]) {
@@ -571,13 +572,20 @@ function addCop() {
   return cops[cops.length - 1];
 }
 function patrolCount() {
-  if (!shift || !game.cops) return 0;
-  return Math.min(
-    3,
-    Math.floor((shift.level - 1 + (game.diff === 2 ? 1 : 0)) / 2) + (game.diff === 0 ? -1 : 0),
-  );
+  if (!shift || !game.cops || game.diff === 0) return 0;
+  return Math.max(0, Math.min(3, Math.floor((shift.level - 1 + (game.diff === 2 ? 1 : 0)) / 2)));
+}
+function removeRelaxedPatrols() {
+  if (game.diff !== 0 || modeKey === 'practice') return;
+  for (let i = cops.length - 1; i >= 0; i--) {
+    if (cops[i].chasing) continue;
+    scene.remove(copMeshes[i]);
+    cops.splice(i, 1);
+    copMeshes.splice(i, 1);
+  }
 }
 function topUpPatrols() {
+  removeRelaxedPatrols();
   const want = patrolCount();
   let have = cops.filter((c) => !c.chasing).length;
   while (have < want && cops.length < copCap()) {
@@ -639,7 +647,7 @@ function danger(d) {
 // A player may explicitly authorise a short, straight GPS run. Each block is
 // still a normal turn; recheck the route and all conditions after every block.
 function quickRouteAllowed() {
-  return mode === "play" && modeKey === "shift" && !!shift && !game.nav &&
+  return mode === "play" && modeKey === "shift" && !!shift && game.nav === 0 &&
     !testing && !nitroArmed && !heat && !cops.length && !rival &&
     !pendingDares.length && !shift.onboard.some(p => p.getaway || p.dare || urgency(p) <= 1) &&
     (shift.fuel == null || shift.fuel > 10);
@@ -717,7 +725,7 @@ function openJunction(speech, restoreFocus = null) {
   clearTimeout(autoT);
   const t = target(),
     g = t ? routeDir(car.x, car.y, t[0], t[1], car.d) : -1,
-    gps = practice && shift?.practice?.kind === "police" ? practicePoliceDirection() : game.nav && !practice ? -1 : g;
+    gps = practice && shift?.practice?.kind === "police" ? practicePoliceDirection() : game.nav === 1 && !practice ? -1 : g;
   let opts = [0, 3, 1, 2].map((r) => ({ d: (car.d + r) % 4 })).filter((o) => canGo(car.x, car.y, o.d));
   opts.forEach((o) => {
     o.gps = o.d === gps;
@@ -725,11 +733,11 @@ function openJunction(speech, restoreFocus = null) {
     o.goodie = gd && !gd.used ? gd.item : null;
     o.danger = danger(o.d);
   });
-  if (!game.nav || practice) opts.sort((a, b) => b.gps - a.gps);
+  if (game.nav === 0 || practice) opts.sort((a, b) => b.gps - a.gps);
   const items = opts.map((o) => {
     const W = DIRWORD[relName(o.d)],
       gi = o.goodie ? GOODIES[o.goodie] : null,
-      cmp = game.nav && !practice ? " (" + COMPASS[o.d] + ")" : "";
+      cmp = game.nav === 1 && !practice ? " (" + COMPASS[o.d] + ")" : "";
     return {
       id: "dir" + o.d,
       d: o.d,
@@ -751,11 +759,11 @@ function openJunction(speech, restoreFocus = null) {
         (o.gps ? ", GPS way" : "") +
         (gi ? ", " + gi.name : "") +
         (o.danger ? ", police danger!" : ""),
-      html: `<span class="ar" aria-hidden="true">${W[3]}</span>${W[0]}${game.nav && !practice ? '<span class="tag">' + COMPASS[o.d].toUpperCase() + "</span>" : ""}${gi ? ' <span aria-hidden="true">' + gi.icon + "</span>" : ""}${o.danger ? ' <span class="tag" style="background:#ff2a40;color:#fff">POLICE</span>' : ""}${o.gps ? ' <span class="tag">GPS</span>' : ""}`,
+      html: `<span class="ar" aria-hidden="true">${W[3]}</span>${W[0]}${game.nav === 1 && !practice ? '<span class="tag">' + COMPASS[o.d].toUpperCase() + "</span>" : ""}${gi ? ' <span aria-hidden="true">' + gi.icon + "</span>" : ""}${o.danger ? ' <span class="tag" style="background:#ff2a40;color:#fff">POLICE</span>' : ""}${o.gps ? ' <span class="tag">GPS</span>' : ""}`,
       act: () => drive(o.d),
     };
   });
-  const shortcut = gps >= 0 && !practice ? quickRouteItem(gps, t) : null;
+  const shortcut = gps >= 0 && !practice && game.nav === 0 ? quickRouteItem(gps, t) : null;
   if (shortcut) items.unshift(shortcut);
   if (shift && seatsFree() > 0)
     waiting
@@ -818,9 +826,9 @@ function openJunction(speech, restoreFocus = null) {
     ).trim() || null,
     "", matchingJunctionFocus(items, restoreFocus), true,
   );
-  if (!practice && game.wait && !acc().auto && g >= 0 && !danger(g))
+  if (!practice && game.nav === 0 && game.wait && !acc().auto && g >= 0 && !danger(g))
     autoT = setTimeout(() => {
-      if (!acc().auto && Scan.index === -1 && !menuOpen() && mode === "play" && !car.moving) drive(g);
+      if (game.nav === 0 && !acc().auto && Scan.index === -1 && !menuOpen() && mode === "play" && !car.moving) drive(g);
     }, game.wait);
 }
 function nitroItem() {
@@ -1111,7 +1119,7 @@ function pickUp(w) {
       (60 + moves(car.x, car.y, hide[0], hide[1]) * 20 + 250) * (1 + 0.12 * (shift.level - 1)),
     );
   }
-  if (game.nav) p.pay = Math.round(p.pay * 1.5);
+  if (game.nav === 1) p.pay = Math.round(p.pay * 1.5);
   const sp = spareMoves();
   p.patience = sp == null ? null : moves(car.x, car.y, p.dest[0], p.dest[1]) + sp;
   shift.onboard.push(p);
@@ -1625,7 +1633,7 @@ function drawMini() {
     mx.arc(P((g.x + DX[g.d] / 2) * NODE), P((g.y + DZ[g.d] / 2) * NODE), 6, 0, 7);
     mx.fill();
   });
-  const r = game.nav ? [] : routeNodes();
+  const r = game.nav !== 0 && modeKey !== 'practice' ? [] : routeNodes();
   if (r.length > 1) {
     mx.strokeStyle = "#ff4fa3";
     mx.lineWidth = 9;

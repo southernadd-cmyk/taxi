@@ -38,6 +38,8 @@ Both views use the same driving rules, choices, scoring and challenges. The defa
 | Two switches (manual scanning) | Space | Enter |
 | Mouse or touch | — | Click or tap a choice |
 
+During driving, hold Return to open Pause; the usual scannable Pause option at junctions remains available. A visible Pause button is also available during movement. Continue resumes the same drive without spending another turn.
+
 The game accepts switches configured to send Space and Enter. Choose **Learn to drive** to practise a passenger pickup and drop-off with no police, fuel costs or penalties. Then start a shift, take on a challenge or cruise freely.
 
 At a junction, choose a direction or follow the GPS. Each move advances the other cars, passenger patience and fuel by a turn. There is no need to steer continuously or react quickly. In one-switch mode the car waits for the player at junctions.

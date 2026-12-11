@@ -5,12 +5,14 @@ function installHubScan() {
   let controller=null, items=[], host=null, buttons=[], groupBack=null, generation=0;
   let state={index:-1}, quiet=false, enterHeld=false, spaceHeld=false, holdT=null, reverseT=null;
   let lastFocus=null, brakeOwned=false, backConsumed=false, adopted=null, selecting=false;
+  let helpHold=null;
+  function clearHelpHold(){if(helpHold)clearTimeout(helpHold.timer);helpHold=null;}
   const BACK={id:"__switchcab_back",label:"Back",say:"Back"};
   const parent={id:"__switchcab_group",label:"Editor choices"};
   function stopReverse(){clearTimeout(holdT);clearInterval(reverseT);holdT=reverseT=null}
   function cancelInput(){
     stopReverse(); enterHeld=spaceHeld=brakeOwned=backConsumed=false;
-    if(controller){controller.setSuspended(true);controller.setSuspended(false)}
+    if(controller){controller.setSuspended(true);controller.setSuspended(false);if(helpHold)controller.setInputHeld(true)}
   }
   function draw(item,next){
     state=next;const back=item===BACK,k=items.indexOf(item);
@@ -29,7 +31,7 @@ function installHubScan() {
     if(it===BACK){groupBack?.();return}
     selecting=true;
     try { it.act(); } finally { selecting=false; }
-    if(epoch===generation&&controller){
+    if(epoch===generation&&controller&&!helpHold){
       adopted=Voice.latestTicket!==before?Voice.latestTicket:null;
       controller.announceCurrent(adopted ? 'feedback' : undefined);
       adopted=null;
@@ -42,14 +44,14 @@ function installHubScan() {
       const b=document.createElement("button");b.type="button";b.tabIndex=-1;
       if(it.html)b.innerHTML=it.html;else b.textContent=it.label;
       b.setAttribute("aria-label",it.say||it.label);
-      b.addEventListener("click",()=>{if(epoch===generation&&items.includes(it)){resetKeys();choose(it)}});
+      b.addEventListener("click",()=>{if(epoch===generation&&items.includes(it)){resetKeys();if(it.id==="help"&&!groupBack){quiet=true;controller?.open(items,{restoreId:it.id});quiet=false}choose(it)}});
       host.appendChild(b);return b;
     });
     const back=$("#editorBack");back.classList.toggle("hide",!groupBack);
     back.onclick=groupBack?()=>{resetKeys();groupBack?.()}:null;
   }
   function prepare(list,el,back){
-    resetKeys();controller?.dispose();controller=null;generation++;
+    clearHelpHold();resetKeys();controller?.dispose();controller=null;generation++;
     if(host&&host!==el){host.innerHTML="";host.classList.remove("backstop")}
     host=el;items=list.filter(x=>!x.disabled&&!x.hidden);groupBack=back||null;lastFocus=null;
     renderButtons();quiet=true;
@@ -81,9 +83,18 @@ function installHubScan() {
       if(!selecting)controller?.announceCurrent();
     },
     close(){
-      resetKeys();controller?.dispose();controller=null;generation++;items=[];state={index:-1};groupBack=null;
+      clearHelpHold();resetKeys();controller?.dispose();controller=null;generation++;items=[];state={index:-1};groupBack=null;
       if(host){host.innerHTML="";host.classList.remove("backstop")}
       $("#editorBack").classList.add("hide");$("#status").classList.add("hide");
+    },
+    holdForSpeech(speech){
+      if(!controller)return;
+      clearHelpHold();
+      const current=controller,hold=helpHold={};
+      current.setInputHeld(true);
+      const release=()=>{if(helpHold!==hold)return;clearHelpHold();if(controller===current&&!enterHeld)current.setInputHeld(false)};
+      hold.timer=setTimeout(release,12000);
+      if(speech?.finished)Promise.resolve(speech.finished).then(release,release);
     },
     retime(){},cancelInput,
     spaceDown(){
@@ -105,7 +116,7 @@ function installHubScan() {
     },
     enterUp(){
       if(!controller||!enterHeld)return;enterHeld=false;const current=controller;
-      current.select();if(controller===current)current.setInputHeld(false);
+      current.select();if(controller===current&&!helpHold)current.setInputHeld(false);
     }
   };
   Scan=api;return true;

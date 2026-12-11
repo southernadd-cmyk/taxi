@@ -94,10 +94,11 @@ function pauseMenu(keepId) {
     },
     {
       id: "help",
-      label: "💬  Help",
-      say: "Help",
-      act: () => Voice.speak(guidance(true) || "Cruise around. Listen for coins and ramps at each junction."),
+      label: "💬 I Need Help",
+      say: "I need help",
+      act: () => requestPauseHelp(),
     },
+    { id: "instructions", label: "🔊 Hear instructions", say: "Hear driving instructions", act: () => Voice.speak(guidance(true) || "Cruise around. Listen for coins and ramps at each junction.") },
     { id: "status", label: "🔊 Game information", say: "Game information. Hear fuel, passengers, directions and hazards.", act: () => gameStatusMenu(() => pauseMenu("status")) },
     { id: "settings", label: "⚙️  Settings", say: "Settings", act: () => settingsMenu(() => pauseMenu("settings")) },
   ];

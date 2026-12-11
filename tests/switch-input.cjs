@@ -23,6 +23,8 @@ function testScanner(source) {
   a=boot({"switchcity-access":JSON.stringify({autoScan:false,waitForSpeech:false})});assert(!a.acc().auto,"saved two switch setting retained");a.open();a.key("Space",true);a.key("Space",false);assert(a.Scan.index===0,"manual short Space moves");a.advance(100);a.key("Enter",true);a.key("Enter",false);assert(a.picks.join()==="a","manual Enter release selects");a.advance(100);a.key("Space",true);a.advance(800);a.key("Space",false);assert(a.Scan.index===-1,"long Space reverse retained");
   a=boot();a.open();a.advance(2000);a.key("Enter",true);a.advance(200);a.key("Space",true);a.key("Space",false);a.key("Enter",false);assert(a.picks.join()==="a","overlapping Space cannot change held Enter target");
   a=boot();a.open();const edit={target:{closest:()=>({})}};assert(!a.key("Space",true,edit).prevented&&!a.key("Space",false,edit).prevented,"text fields retain typing");
+  a=boot();a.open();a.advance(2000);a.Scan.holdForSpeech({finished:new Promise(()=>{})});a.advance(10000);assert(a.Scan.index===0,"Help holds auto scan even with wait for speech off");a.advance(2000);assert(a.Scan.index===0,"Help timeout begins a full interval");a.advance(2000);assert(a.Scan.index===1,"Help timeout releases auto scan");
+  a=boot();a.open();a.advance(2000);a.Scan.holdForSpeech({finished:new Promise(()=>{})});a.open();a.advance(2000);assert(a.Scan.index===0,"new menu cancels prior help hold");
   return passed;
 }
 console.log(`${testScanner(fs.readFileSync(path.join(__dirname, "../js/input-scanning-voice.js"), "utf8"))} switch-input assertions passed`);

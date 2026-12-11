@@ -75,6 +75,8 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  sh.choose("hud");assert(sh.game.simpleHud===false&&sh.saves()===3,"full HUD restored");
  sh.choose("map");assert(sh.game.northUpMap===true&&sh.saves()===4&&sh.current().keep==="map","north-up minimap preference saved");
  sh.choose("map");assert(sh.game.northUpMap===false&&sh.saves()===5,"heading-up restored");
+ sh.choose("back");sh.choose("driving");
+ for(const [speed,label] of [[2,"Fast"],[3,"Very fast"],[0,"Slow"],[1,"Normal"]]){sh.choose("speed");assert(sh.game.speed===speed&&sh.current().items.find(x=>x.id==="speed").label==="Driving animation: "+label&&sh.current().keep==="speed","driving animation cycles and retains focus");}
  sh.choose("back");sh.choose("switches");
  sh.choose("sensitivity");assert(sh.localAcc.inputSensitivity===100&&sh.current().keep==="sensitivity","sensitivity change retains focus");
  sh.choose("parking");assert(sh.localAcc.parking==="chosen"&&!sh.current().items.some(x=>x.id==="loops"),"chosen park has no loop setting");
@@ -200,6 +202,20 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  outcomes.collect("boxes",10);speech=outcomes.takeOutcomes().join(" ");assert(speech.includes("Wanted!")&&outcomes.state().cops.length===2,"new chase announced");
  outcomes.collect("cones",10);assert(outcomes.takeOutcomes().join(" ").includes("Another police car has joined the chase"),"police escalation announced");
  assert(turns.includes("say.push(...takeOutcomes());")&&turns.includes("GPS shortcut stopped early.")&&turns.includes("no spare moves")&&!collectSource.includes("setTimeout(")&&!dareSource.includes("setTimeout("),"arrival feedback before next decision; delayed interruptions removed");
+ // Animation-only speed: preserve the original three rates and default.
+ const speeds=JSON.parse(city.match(/const SPEEDS = (\[[^\]]+\])/)[1]);
+ assert(JSON.stringify(speeds.slice(0,3))===JSON.stringify([0.28,0.42,0.6])&&speeds[3]===0.85&&input.includes("speed: 1"),"existing animation speeds and default unchanged");
+ const stepSource=turns.slice(turns.indexOf("const sp = SPEEDS[game.speed]"),turns.indexOf("if (cops.length) {",turns.indexOf("const sp = SPEEDS[game.speed]")));
+ const advance=new Function("SPEEDS","speed","nitro",`const game={speed},dt=.05,turn={nitro,segs:nitro?2:1,seg:0},car={p:0,x:0,y:0,d:1},RM=true,npcs=[],cops=[],rival=null,DX=[0,1,0,-1],DZ=[-1,0,1,0];let jump=null,rate=0,arrivals=0,events=0,frames=0;
+ function segmentEvents(){if(car.p>1)throw Error("overshoot");events++}
+ function reachNode(){arrivals++}
+ while(!arrivals&&frames++<1000){${stepSource.slice(0,stepSource.lastIndexOf("    }"))}}
+ return {frames,arrivals,events,x:car.x};`);
+ for(const nitro of [false,true]){
+   const results=speeds.map((_,i)=>advance(speeds,i,nitro));
+   assert(results.every(r=>r.arrivals===1&&r.x===1&&r.events===r.frames),"each animation speed resolves exactly one block with segment events");
+   assert(results.every((r,i)=>!i||r.frames<results[i-1].frames),"faster options reduce animation frames");
+ }
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

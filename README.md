@@ -65,10 +65,10 @@ Switch Cab is designed around player-controlled pace, not reaction time. Setting
 | Voice | One device speech voice throughout, with a preference for available natural British English voices; player-selectable voice and speech toggle |
 | Visual access | Large text, high-contrast selection, simplified driving HUD and optional outlines |
 | Motion and sound | Reduced-motion mode, steady police lights, north-up minimap option, independent music, engine and sound-effect controls |
-| Difficulty | Relaxed, Normal and Tough passenger settings; adjustable vehicle speed and police behaviour |
+| Difficulty | Relaxed, Normal and Tough passenger settings; adjustable driving animation (Slow, Normal, Fast or Very fast) and police behaviour |
 | Safe navigation | Confirmations for destructive actions, purchases, resets and replacing a saved ride; retained selection when returning to menus |
 
-Reduced motion follows the device preference unless explicitly enabled. It uses a stable camera and minimap, steady effects and removes unnecessary animation without changing scoring or choices.
+Driving animation speed controls only the time taken to travel between junctions. The optional Very fast setting takes roughly 1.2 seconds per block at full frame rate; Normal remains the default. Fuel, passenger patience, police turns, scoring and scan timing do not change. Reduced motion follows the device preference unless explicitly enabled. It uses a stable camera and minimap, steady effects and removes unnecessary animation without changing scoring or choices.
 
 Accessibility is an ongoing commitment, not a claim of formal certification. Feedback from switch users, families, educators and assistive technology specialists is welcome.
 

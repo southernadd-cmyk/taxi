@@ -1717,7 +1717,7 @@ function loop(now) {
   if (mode === "play") {
     if (car.moving && !menuOpen()) {
       const sp = SPEEDS[game.speed] * dt * (turn && turn.nitro ? 1.9 : 1);
-      car.p += sp;
+      car.p = Math.min(1, car.p + sp);
       rate = (turn && turn.nitro) || jump ? 1 : 0.6;
       if (!RM) npcs.forEach((n) => stepWalker(n, sp * 0.8, wander));
       segmentEvents();

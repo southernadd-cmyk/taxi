@@ -1,8 +1,9 @@
 const SETTINGS_CATEGORIES = [
-  { id: "switches", label: "Switch controls", detail: "Auto scan, scan speed and waiting for speech.", ids: ["auto", "scan", "speechwait"] },
-  { id: "speech", label: "Speech and sound", detail: "Voice, spoken directions, music and sounds.", ids: ["tts", "voice", "guide", "music", "engine", "sfx"] },
+  { id: "speech", label: "Speech", detail: "Text to speech, voice and spoken driving directions.", ids: ["tts", "voice", "guide"] },
   { id: "display", label: "Display and motion", detail: "Text size, driving display, camera, reduced motion and graphics.", ids: ["ui", "hud", "map", "motion", "flash", "cam", "gfx", "outline"] },
   { id: "driving", label: "Driving and difficulty", detail: "Car speed, junctions, navigation, passengers and police.", ids: ["speed", "wait", "nav", "diff", "cops"] },
+  { id: "switches", label: "Switch controls", detail: "One or two switches, scan speed and input sensitivity. Advanced scan settings are managed in Hub Settings when playing in the Hub.", ids: ["auto", "sensitivity", "scan", "parking", "loops", "brake", "speechwait"] },
+  { id: "sound", label: "Sound", detail: "Music, engine and sound effects.", ids: ["music", "engine", "sfx"] },
   { id: "progress", label: "Saved progress", detail: "Reset your saved progress if you choose.", ids: ["reset"] },
 ];
 function settingsItems(back, category) {
@@ -145,14 +146,37 @@ function settingsItems(back, category) {
     },
     it("scan", "Scan Speed: " + a.interval / 1000 + " s", () => {
       cycleSpeed();
+      Scan.retime();
       Voice.speak("Scan speed " + acc().interval / 1000 + " seconds");
     }),
     ...(!window.NarbeScanManager ? [
-      it("speechwait", "Wait for Speech: " + (a.wait ? "On" : "Off"), () => {
-        localAcc.waitForSpeech = !localAcc.waitForSpeech;
-        store("switchcity-access", localAcc);
-        Voice.speak("Wait for speech " + (localAcc.waitForSpeech ? "on" : "off"));
+      it("sensitivity", "Input Sensitivity: " + a.sens + " ms", () => {
+        cycleSensitivity();
+        Voice.speak("Input sensitivity " + acc().sens + " milliseconds");
       }),
+      ...(a.auto ? [
+        it("parking", "Parking: " + ({off:"Off",chosen:"When chosen",auto:"Auto park"}[a.parking]), () => {
+          const choices = ["off", "chosen", "auto"];
+          const next = choices[(choices.indexOf(a.parking) + 1) % choices.length];
+          setLocalScanOption("parking", next);
+          Voice.speak(next === "off" ? "Parking off" : next === "chosen" ? "Park when chosen. Select the blank scan step to park." : "Auto park after the selected number of loops.");
+        }),
+        ...(a.parking === "auto" ? [
+          it("loops", "Loops Before Parking: " + a.loops, () => {
+            const next = a.loops % 3 + 1;
+            setLocalScanOption("parkLoops", next);
+            Voice.speak("Loops before parking " + next);
+          }),
+        ] : []),
+        it("brake", "Space Brake: " + (a.brake ? "On" : "Off"), () => {
+          setLocalScanOption("spaceBrake", !a.brake);
+          Voice.speak("Space brake " + (!a.brake ? "on" : "off"));
+        }),
+        it("speechwait", "Wait for Speech: " + (a.wait ? "On" : "Off"), () => {
+          setLocalScanOption("waitForSpeech", !a.wait);
+          Voice.speak("Wait for speech " + (!a.wait ? "on" : "off"));
+        }),
+      ] : []),
     ] : []),
     it("sfx", "Sound Effects: " + (game.sfx ? "On" : "Off"), () => {
       game.sfx = !game.sfx;

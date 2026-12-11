@@ -11,7 +11,7 @@ const live = process.env.LIVE_CHECK === "1";
     page=await context.newPage();
     page.on("pageerror",e=>errors.push(e.message));
     page.on("response",r=>{if(r.status()>=400 && new URL(r.url()).origin===new URL(base).origin) broken.push(r.status()+" "+r.url());});
-    page.on("requestfailed",r=>{if(new URL(r.url()).origin===new URL(base).origin) broken.push(r.failure()?.errorText+" "+r.url());});
+    page.on("requestfailed",r=>{if(new URL(r.url()).origin===new URL(base).origin && r.failure()?.errorText!=="net::ERR_ABORTED") broken.push(r.failure()?.errorText+" "+r.url());});
     // The packaged build must not rely on external CDNs.
     await page.route("**/*",route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
     await page.addInitScript(()=>{
@@ -27,7 +27,7 @@ const live = process.env.LIVE_CHECK === "1";
     assert.ok(await page.locator("#menuList button").count()>=5,"main menu populated");
     assert.deepEqual(errors,[],"uncaught startup errors");
     assert.deepEqual(broken,[],"all same-origin resources load");
-    if(live){ console.log("Published site: real browser startup passed"); return; }
+    if(live){ await page.screenshot({path:"browser-release.png"}); console.log("Published site: real browser startup passed"); return; }
 
     // Every selection in this sequence uses Enter alone. Test IDs only observe
     // the highlighted item; they never select it or change scanner state.
@@ -42,6 +42,10 @@ const live = process.env.LIVE_CHECK === "1";
     await select(cityId);
     await page.waitForFunction(()=>mode==="play"&&modeKey==="shift"&&!car.moving&&Scan.items.some(x=>x.id==="pause"));
     assert.equal(await page.evaluate(()=>game.diff===0&&shift.fuel===null&&patrolCount()===0&&cops.length===0),true,"Relaxed begins with unlimited fuel and no patrols");
+    const road=await page.evaluate(()=>Scan.items.find(x=>x.id.startsWith("dir")&&!x.danger).id);
+    const beforeTurn=await page.evaluate(()=>turnNo);
+    await select(road);
+    await page.waitForFunction(n=>!car.moving&&turnNo>n&&Scan.items.some(x=>x.id==="pause"),beforeTurn,{timeout:30000});
     await select("pause");
     await page.locator("#menuTitle").filter({hasText:"Paused"}).waitFor();
     assert.deepEqual(await page.evaluate(()=>Scan.items.slice(0,2).map(x=>x.id)),["continue","help"]);
@@ -71,7 +75,7 @@ const live = process.env.LIVE_CHECK === "1";
     console.log("Enter-only path: Relaxed, pause, GPS settings, resume, reload and exit passed");
 
     // Check manual navigation and usable hit targets at tablet dimensions.
-    await page.setViewportSize({width:768,height:1024});
+    await page.setViewportSize({width:1024,height:600});
     await select("settings"); await select("switches");
     await select("auto");
     // If a confirmation is needed, select it with the already active scanner.

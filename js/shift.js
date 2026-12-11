@@ -161,6 +161,7 @@ function setPlayerVisible(v) {
   }
 }
 function enterPlay(k, levelId, lvObj) {
+  takeOutcomes(); // discard any feedback belonging to the previous session
   junctionScanActive = false;
   junctionCheckpoint = null;
   junctionFocus = null;

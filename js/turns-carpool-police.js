@@ -72,6 +72,19 @@ function tip(id, text) {
   store("switchcity-tips", TIPS);
   tipQueue.push("Tip: " + text);
 }
+// Automatic outcomes are collected until the next decision. Do not let
+// delayed utterances interrupt an unrelated highlighted switch choice.
+let automaticSpeech = [], coinReward = 0, coinCount = 0;
+function queueOutcome(text) {
+  if (text) automaticSpeech.push(text);
+}
+function takeOutcomes() {
+  const coins = coinCount ? "Collected " + coinCount + " coin reward" + (coinCount === 1 ? "" : "s") + ". Earned " + coinReward + " dollars." : "";
+  const result = [coins, ...automaticSpeech].filter(Boolean);
+  automaticSpeech = [];
+  coinReward = coinCount = 0;
+  return result;
+}
 function takeTips() {
   return tipQueue.splice(0).join(" ");
 }
@@ -992,8 +1005,14 @@ function arrive(caught) {
     } else evade = 0;
   }
   if (shift) {
+    const patrols = cops.filter(c => !c.chasing).length;
     topUpPatrols();
-    if (rivalActive() && !rival) addRival();
+    const newPatrols = cops.filter(c => !c.chasing).length - patrols;
+    if (newPatrols > 0) add(newPatrols + " police patrol" + (newPatrols === 1 ? " has" : "s have") + " entered the city.");
+    if (rivalActive() && !rival) {
+      addRival();
+      if (rival) add("A rival taxi has entered the city and is competing for fares.");
+    }
   }
   if (shift && shift.fuel != null) {
     if (shift.fuel <= 0) {
@@ -1004,7 +1023,7 @@ function arrive(caught) {
           if (shift === s) endShift();
         }, 1800))(shift);
       sfx("bust");
-      Voice.speak(say.join(" ") + " Out of fuel! Your shift is over.");
+      Voice.speak([...say, ...takeOutcomes()].join(" ") + " Out of fuel! Your shift is over.");
       return;
     }
     if (shift.fuel === 10 || shift.fuel === 5) {
@@ -1019,7 +1038,7 @@ function arrive(caught) {
       setTimeout(() => {
         if (shift === s) endShift();
       }, 1800))(shift);
-    Voice.speak(say.join(" ") + " Three strikes. Your shift is over.");
+    Voice.speak([...say, ...takeOutcomes()].join(" ") + " Three strikes. Your shift is over.");
     return;
   }
   if (shift) spawnWaiting();
@@ -1027,11 +1046,18 @@ function arrive(caught) {
   planCops();
   refreshMarkers();
   saveGame();
-  if (shift && shift.onboard.some((p) => urgency(p) <= 1)) sfx("urgent", 0.8);
+  if (shift) {
+    const urgent = shift.onboard.filter(p => urgency(p) <= 1);
+    if (urgent.length) {
+      sfx("urgent", 0.8);
+      urgent.forEach(p => add("Passenger for " + p.destName + ": " + (urgency(p) <= 0 ? "no spare moves" : "one spare move") + "."));
+    }
+  }
+  say.push(...takeOutcomes());
   // Drain queued tips once; a new event or tutorial must be heard at a junction.
   const tips = takeTips();
   if (!caught && !tips && continueQuickRoute(say)) return;
-  const quickFeedback = turn && turn.quick ? "GPS shortcut ended. " : "";
+  const quickFeedback = turn && turn.quick ? (turn.quick.remaining <= 0 ? "GPS shortcut complete. " : "GPS shortcut stopped early. Choose your next move. ") : "";
   const speech = quickFeedback + say.join(" ") + " " + (game.guide ? guidance() : "") + " " + tips;
   if (pendingDares.length) offerDare(speech);
   else openJunction(speech);
@@ -1128,7 +1154,7 @@ function pickUp(w) {
       pendingDares.push({ p, dare });
     }
   }
-  return line;
+  return line + (getaway ? " Police are now chasing your cab." : "") + (!seatsFree() ? " Your cab is full." : "");
 }
 function dareGoal(dare) {
   switch (dare.type) {
@@ -1150,7 +1176,7 @@ function offerDare(carry) {
   );
   const goal = dareGoal(dare);
   const challenge = "Passenger dare: " + dare.text + " Complete it for double the base fare. If you accept but fail, you get half the base fare. Decline for the normal fare.";
-  const extra = [carry, takeTips()].filter(Boolean).join(" ");
+  const extra = [carry, ...takeOutcomes(), takeTips()].filter(Boolean).join(" ");
   const items = [
     {
       id: "no",
@@ -1196,7 +1222,7 @@ function dareProgress(kind) {
     D.have++;
     if (D.have >= D.need) {
       sfx("combo");
-      setTimeout(() => Voice.speak("Dare complete for passenger " + (i + 1) + "!"), 700);
+      queueOutcome("Dare complete for passenger " + (i + 1) + ", travelling to " + p.destName + ".");
     }
   });
 }
@@ -1234,8 +1260,9 @@ function dropOff(p) {
     );
   if (shift.fuel != null) {
     const gain = 3 + Math.max(0, p.patience == null ? 2 : p.patience);
+    const beforeFuel = shift.fuel;
     shift.fuel = Math.min(60, shift.fuel + gain);
-    note += ` Plus ${gain} fuel.`;
+    note += ` Fuel now ${shift.fuel}. Added ${shift.fuel - beforeFuel}.`;
     tip(
       "fuel",
       "Your cab uses one fuel every move. Each drop-off refuels it, and quick deliveries refuel more. Run out and the shift ends.",
@@ -1293,6 +1320,7 @@ function busted() {
   clearCops();
   heat = 0;
   if (shift) shift.busts = (shift.busts || 0) + 1;
+  const fine = Math.min(100, cash);
   cash = Math.max(0, cash - 100);
   if (shift) {
     shift.onboard = [];
@@ -1305,7 +1333,7 @@ function busted() {
   return (
     "Busted! The police caught you. " +
     (lost ? "Your passengers ran off without paying. " : "") +
-    "You lost 100 dollars." +
+    "You lost " + fine + " dollars." +
     (shift ? " Strike " + shift.strikes + "." : "")
   );
 }
@@ -1328,21 +1356,21 @@ function collect(kind, amount) {
   earn(v);
   dareProgress(kind);
   const NM = { coins: "Cash grab", ramp: "Crazy jump", boxes: "Crazy smash", cones: "Crazy smash" };
-  if (kind !== "coins")
-    Voice.speak(NM[kind] + "! Plus " + v + (onb > 1 ? ", with " + onb + " passengers cheering" : ""));
+  if (kind === "coins") {
+    coinCount++;
+    coinReward += v;
+  } else queueOutcome(NM[kind] + "! Earned " + v + " dollars" + (onb > 1 ? ", with " + onb + " passengers cheering" : "") + ".");
   if ((kind === "boxes" || kind === "cones") && game.cops) {
     heat++;
     updateHud();
     if (heat >= 3 && !cops.length) {
       startChase(2);
-      setTimeout(
-        () =>
-          Voice.speak(
-            "Wanted! All that smashing got the police after you. Stay five moves away from them for two turns to lose them, or deliver fares to cool things down.",
-          ),
-        1500,
-      );
-    } else if (heat > 3 && cops.length) startChase(cops.length + 1);
+      queueOutcome("Wanted! All that smashing got the police after you. Stay five moves away from them for two turns to lose them, or deliver fares to cool things down.");
+    } else if (heat > 3 && cops.length) {
+      const before = cops.length;
+      startChase(cops.length + 1);
+      if (cops.length > before) queueOutcome("Another police car has joined the chase.");
+    }
   }
 }
 function endShift() {

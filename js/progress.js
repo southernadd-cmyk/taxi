@@ -94,12 +94,11 @@ function earn(n) {
   saveProgress();
   updateHud();
   const after = rankOf(earned);
-  if (after !== before)
-    setTimeout(() => {
-      banner("Promoted!", after);
-      sfx("rank");
-      Voice.speak("Promoted! You are now " + (/^[AEIOU]/i.test(after) ? "an " : "a ") + after + ".");
-    }, 1500);
+  if (after !== before) {
+    banner("Promoted!", after);
+    sfx("rank");
+    queueOutcome("Promoted! You are now " + (/^[AEIOU]/i.test(after) ? "an " : "a ") + after + ".");
+  }
 }
 function applyUI() {
   document.documentElement.dataset.ui = game.ui;

@@ -180,6 +180,26 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  fh.restoreJunctionFocus(first);assert(fh.focus()===null,"old checkpoint cannot restore unrelated focus");
  fh.restoreJunctionFocus({});assert(fh.focus()===null,"legacy saves start blank");
  assert(cam.includes("recordJunctionFocus(it)")&&turns.includes("matchingJunctionFocus(items, restoreFocus)")&&fs.readFileSync(path.join(__dirname,"../js/menus.js"),"utf8").includes('Scan.open(items, $("#opts"), speech, keepId)')&&fs.readFileSync(path.join(__dirname,"../js/hub-scan.js"),"utf8").includes("restoreId:keep??null"),"both scanner paths use stable restore IDs");
+ // Automatic gameplay feedback is batched and drained once, not delayed over later scan choices.
+ const outcomeSource=turns.slice(turns.indexOf("let automaticSpeech"),turns.indexOf("function takeTips()"));
+ const collectSource=turns.slice(turns.indexOf("function collect("),turns.indexOf("function endShift("));
+ const dareSource=turns.slice(turns.indexOf("function dareProgress("),turns.indexOf("function dropOff("));
+ const earnSource=fs.readFileSync(path.join(__dirname,"../js/progress.js"),"utf8").split("function earn(n) {")[1].split("function applyUI(")[0];
+ const outcomes=new Function(`let modeKey="shift",testing=false,combo=0,shift={onboard:[{destName:"Museum",dare:{type:"ramp",have:1,need:2}}],earned:0},heat=2,cops=[],game={cops:true},cash=0,earned=0,segHad=false;
+ const DARES=[{type:"ramp",kinds:["ramp"]}],sfx=()=>{},updateHud=()=>{},saveProgress=()=>{},banner=()=>{},rankOf=n=>n>=100?"Expert":"Beginner",startChase=n=>{while(cops.length<n&&cops.length<3)cops.push({chasing:true})};
+ ${outcomeSource}
+ ${dareSource}
+ function earn(n) {${earnSource}
+ ${collectSource}
+ return {collect,takeOutcomes,queueOutcome,earn,state:()=>({cash,earned,heat,cops,shift})};`)();
+ outcomes.collect("coins",10);outcomes.collect("coins",15);outcomes.collect("ramp",80);
+ let speech=outcomes.takeOutcomes().join(" ");
+ assert(speech.includes("Collected 2 coin rewards. Earned 25 dollars.")&&speech.includes("Promoted!")&&speech.includes("Dare complete for passenger 1, travelling to Museum.")&&speech.includes("Crazy jump! Earned 80 dollars"),"coins, stunt, dare and promotion feedback aggregated");
+ assert(outcomes.state().cash===105&&outcomes.state().shift.earned===105,"reward arithmetic unchanged");
+ assert(outcomes.takeOutcomes().length===0,"events drained exactly once");
+ outcomes.collect("boxes",10);speech=outcomes.takeOutcomes().join(" ");assert(speech.includes("Wanted!")&&outcomes.state().cops.length===2,"new chase announced");
+ outcomes.collect("cones",10);assert(outcomes.takeOutcomes().join(" ").includes("Another police car has joined the chase"),"police escalation announced");
+ assert(turns.includes("say.push(...takeOutcomes());")&&turns.includes("GPS shortcut stopped early.")&&turns.includes("no spare moves")&&!collectSource.includes("setTimeout(")&&!dareSource.includes("setTimeout("),"arrival feedback before next decision; delayed interruptions removed");
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

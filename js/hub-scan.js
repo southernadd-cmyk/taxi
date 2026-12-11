@@ -28,6 +28,7 @@ function installHubScan() {
   function choose(it){
     if(!it)return;const epoch=generation,before=Voice.latestTicket;
     sfx("select");
+    showSelectionFeedback(it);
     if(it===BACK){groupBack?.();return}
     selecting=true;
     try { it.act(); } finally { selecting=false; }
@@ -48,7 +49,7 @@ function installHubScan() {
       host.appendChild(b);return b;
     });
     const back=$("#editorBack");back.classList.toggle("hide",!groupBack);
-    back.onclick=groupBack?()=>{resetKeys();groupBack?.()}:null;
+    back.onclick=groupBack?()=>{resetKeys();showSelectionFeedback(BACK);groupBack?.()}:null;
   }
   function prepare(list,el,back){
     clearHelpHold();resetKeys();controller?.dispose();controller=null;generation++;

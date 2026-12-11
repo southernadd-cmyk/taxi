@@ -240,6 +240,10 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  patrolHarness.game.diff=0;patrolHarness.cops.push({chasing:true});patrolHarness.copMeshes.push({});patrolHarness.topUpPatrols();assert(patrolHarness.cops.length===1&&patrolHarness.cops[0].chasing&&patrolHarness.removed.length===1&&patrolHarness.copMeshes.length===1,"remove old patrol without removing active chase or misaligning meshes");
  patrolHarness.game.diff=2;patrolHarness.shift.level=2;assert(patrolHarness.patrolCount()===1,"Tough patrol appears at level 2");
  assert(fs.readFileSync(path.join(__dirname,"../js/shift.js"),"utf8").includes(".filter(c => game.diff !== 0 || c.chasing !== false)"),"old saved Relaxed patrols filtered at resume");
+ // Feedback is separate from highlight, event banner and scan controls.
+ const hubSource=fs.readFileSync(path.join(__dirname,"../js/hub-scan.js"),"utf8");
+ assert(h.includes('id="selectionFeedback" class="hide" aria-hidden="true" data-scan-exclude')&&h.includes("#selectionFeedback {")&&h.slice(h.indexOf("#selectionFeedback {"),h.indexOf("/* Optional compact driving HUD.")).includes("pointer-events: none"),"non-interactive high contrast confirmation outside scanner");
+ assert(hubSource.includes('sfx("select");\n    showSelectionFeedback(it);')&&hubSource.includes('showSelectionFeedback(BACK)')&&input.includes('showSelectionFeedback({ label: "Pause" })'),"Hub accepted selection, Back and hold-pause share confirmation");
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

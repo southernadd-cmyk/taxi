@@ -68,6 +68,8 @@ Switch Cab is designed around player-controlled pace, not reaction time. Setting
 
 Reduced motion follows the device preference unless explicitly enabled. It uses a stable camera and minimap, steady effects and removes unnecessary animation without changing scoring or choices.
 
+**Physical switch compatibility — 11 December 2026:** The developer connected physical accessibility switch devices and confirmed that Switch Cab works with them, in addition to the existing keyboard and automated testing. This is a real-hardware functional check, not formal accessibility certification.
+
 Accessibility is an ongoing commitment, not a claim of formal certification. Feedback from switch users, families, educators and assistive technology specialists is welcome.
 
 ## Benny’s Hub integration

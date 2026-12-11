@@ -692,6 +692,28 @@
         #hud > div:first-child { max-width: 65vw; }
         #mm { width: 64px; height: 64px; }
       }
+      /* A brief, non-interactive confirmation distinct from scan highlights.
+         No animation, no layout shift, no additional scan stop. */
+      #selectionFeedback {
+        position: fixed;
+        top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 19;
+        width: max-content;
+        max-width: min(88vw, 680px);
+        padding: 8px 16px;
+        border: 3px solid #fff;
+        border-radius: 12px;
+        background: #142e27;
+        color: #fff;
+        font-size: clamp(18px, 2.6vw, calc(30px * var(--s)));
+        font-weight: 900;
+        line-height: 1.25;
+        text-align: center;
+        overflow-wrap: anywhere;
+        pointer-events: none;
+      }
       /* Optional compact driving HUD. Never hides warnings or scan controls. */
       #hud.simple-driving #mm,
       #hud.simple-driving .chip.money,
@@ -719,6 +741,7 @@
     </div>
     <div id="banner" aria-hidden="true"><b id="bTitle"></b><span id="bSub"></span></div>
     <div id="focus" class="hide" aria-hidden="true"></div>
+    <div id="selectionFeedback" class="hide" aria-hidden="true" data-scan-exclude></div>
     <div id="status" class="hide" role="status">Parked</div>
     <div id="bar" class="hide">
       <div class="hint" id="barHint"></div>
@@ -755,8 +778,8 @@
           document.write('<script src="/bennyshub/shared/' + name + '.js"><' + '/script>');
       }
     </script>
-    <script src="js/input-scanning-voice.js?v=fast-drive-1"></script>
-    <script src="js/hub-scan.js?v=communication-help-1"></script>
+    <script src="js/input-scanning-voice.js?v=selection-feedback-1"></script>
+    <script src="js/hub-scan.js?v=selection-feedback-1"></script>
     <script src="js/sound.js?v=audio-lifecycle-1"></script>
     <script src="js/models.js"></script>
     <script src="js/city.js?v=fast-drive-1"></script>
@@ -765,7 +788,7 @@
     <script src="js/progress.js?v=gps-relaxed-1"></script>
     <script src="js/turns-carpool-police.js?v=gps-relaxed-1"></script>
     <script src="js/traffic.js"></script>
-    <script src="js/menus.js?v=relaxed-entry-1"></script>
+    <script src="js/menus.js?v=selection-feedback-1"></script>
     <script src="js/settings.js?v=gps-relaxed-1"></script>
     <script src="js/shift.js?v=relaxed-entry-1"></script>
     <script src="js/practice.js?v=communication-help-1"></script>

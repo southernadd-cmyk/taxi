@@ -751,7 +751,7 @@
         for (const type of ["keydown", "keyup"]) window.addEventListener(type, e => {
           if (e.target?.closest?.("#share textarea, #share input")) e.stopImmediatePropagation();
         }, true);
-        for (const name of ["platform","scan-status-badge","choice-scan","scan-manager","voice-manager","communication-channel","communication-speech","safe-audio"])
+        for (const name of ["platform","scan-status-badge","choice-scan","scan-manager","voice-manager","graphics-quality","communication-channel","communication-speech","safe-audio"])
           document.write('<script src="/bennyshub/shared/' + name + '.js"><' + '/script>');
       }
     </script>
@@ -759,16 +759,16 @@
     <script src="js/hub-scan.js?v=communication-help-1"></script>
     <script src="js/sound.js"></script>
     <script src="js/models.js"></script>
-    <script src="js/city.js?v=stable-paving-2"></script>
+    <script src="js/city.js?v=hub-graphics-1"></script>
     <script src="js/imported-models.js"></script>
-    <script src="js/visual-effects.js"></script>
+    <script src="js/visual-effects.js?v=hub-graphics-1"></script>
     <script src="js/progress.js?v=achievements-1"></script>
     <script src="js/turns-carpool-police.js?v=pause-hold-1"></script>
     <script src="js/traffic.js"></script>
     <script src="js/menus.js?v=pause-hold-1"></script>
-    <script src="js/settings.js?v=recorded-voice-2"></script>
+    <script src="js/settings.js?v=hub-graphics-1"></script>
     <script src="js/shift.js?v=communication-help-1"></script>
     <script src="js/practice.js?v=communication-help-1"></script>
-    <script src="js/city-editor-and-camera.js"></script>
+    <script src="js/city-editor-and-camera.js?v=hub-graphics-1"></script>
   </body>
 </html>

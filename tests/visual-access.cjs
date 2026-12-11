@@ -17,7 +17,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  assert(curb.w>slab.w&&curb.d>slab.d,"kerb remains visible around pavement");
  for(const m of [slab,curb]) assert(m.material.toneMapped===true&&!m.material.map&&!m.material.lit&&m.castShadow===false&&m.receiveShadow===false,"stable untextured and shadow-free paving");
  const camera=cam.slice(cam.indexOf("function updateCamera("),cam.indexOf("function resize("));
- const harness=new Function("RM","ang",`class V {constructor(x,y,z){Object.assign(this,{x,y,z})}copy(v){Object.assign(this,v);return this}lerp(v,k){return this.copy(v)}};const THREE={Vector3:V},mode="play",EXT=176,car={x:4,y:4,ang,moving:true},game={cam:0,gfx:1},playerMesh={position:{y:7}},pos=()=>[88,88],camPos=new V(),camLook=new V();let camSnap=true;const camera={position:new V(),lookAt(v){this.target=v}},skyMesh={position:new V()},sunL={target:{position:new V()},position:{set(){}}};${camera} updateCamera(.016,9000);return [camera.position.x,camera.position.y,camera.position.z,camera.target.x,camera.target.y,camera.target.z]`);
+ const harness=new Function("RM","ang",`class V {constructor(x,y,z){Object.assign(this,{x,y,z})}copy(v){Object.assign(this,v);return this}lerp(v,k){return this.copy(v)}};const graphicsMode=()=>"high";const THREE={Vector3:V},mode="play",EXT=176,car={x:4,y:4,ang,moving:true},game={cam:0,gfx:1},playerMesh={position:{y:7}},pos=()=>[88,88],camPos=new V(),camLook=new V();let camSnap=true;const camera={position:new V(),lookAt(v){this.target=v}},skyMesh={position:new V()},sunL={target:{position:new V()},position:{set(){}}};${camera} updateCamera(.016,9000);return [camera.position.x,camera.position.y,camera.position.z,camera.target.x,camera.target.y,camera.target.z]`);
  assert(JSON.stringify(harness(true,0))===JSON.stringify(harness(true,Math.PI/2)),"north-up camera independent of heading");
  assert(harness(true,0)[1]===52&&harness(false,0)[1]!==52,"reduced motion no stunt zoom");
  assert(turns.includes("game.flash && !RM ?"),"flashing overridden");
@@ -55,6 +55,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  const Scan={setItems(items,keep){current.items=items;current.keep=keep},retime(){}};
  const showMenu=(title,sub,items,speech,keep)=>{current={title,sub,items,speech,keep}};
  const confirmChoice=(title,detail,label,yes,no)=>{confirmation={title,detail,yes,no}};
+ const graphicsLabel=()=>"Graphics: "+(game.gfx?"High":"Low"),cycleGraphics=()=>{game.gfx=game.gfx?0:1;saveGameSettings()};
  const saveGameSettings=()=>saves++,applyUI=()=>{},applyMotion=()=>{},resize=()=>{},updateHud=()=>{},hints=()=>{},store=()=>{},toggleAuto=()=>{auto=!auto},cycleSpeed=()=>{interval+=1000};
  ${settings}
  const back=()=>returned++;
@@ -132,6 +133,23 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  function lum(hex){return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0)}
  const contrast=(x,y)=>(Math.max(lum(x),lum(y))+.05)/(Math.min(lum(x),lum(y))+.05);
  assert(contrast("ffffff","34265d")>=7&&contrast("211532","ffdb55")>=7,"selected and unselected label contrast exceeds 7:1");
+ // Graphics quality integration: exercise the real renderer/quality helpers.
+ const graphicsSource=city.slice(city.indexOf("let renderer;"),city.indexOf("const scene = new THREE.Scene();"));
+ const graphicsHarness=new Function("hub",`const window=hub?{NarbeGraphics:{openGame(id,options){if(id!=="switchcab"||options.highRatio!==2)throw Error("bad game id");return hub}}}:{};
+ let game={gfx:1},saved=0,resizes=0,spoken="",created,material={},scene={traverse(fn){fn({material})}},sunL={},cv={},devicePixelRatio=3;
+ const THREE={PCFSoftShadowMap:5,WebGLRenderer:class{constructor(options){created=options;this.shadowMap={}}}},$=()=>({classList:{remove(){}}});
+ const resize=()=>resizes++,saveGameSettings=()=>saved++,Voice={speak:s=>spoken=s};
+ ${graphicsSource}
+ return {graphicsMode,graphicsLabel,cycleGraphics,graphicsPixelRatio,initializeRenderer,applyGraphicsQuality,state:()=>({saved,resizes,spoken,created,material,sunL,renderer,game})};`);
+ let g=graphicsHarness(null);g.initializeRenderer();assert(g.graphicsMode()==="high"&&g.graphicsPixelRatio(1920,1080)===2&&g.state().created.antialias,"standalone retains High default");
+ g.cycleGraphics();assert(g.graphicsMode()==="low"&&g.graphicsPixelRatio(1920,1080)===1&&!g.state().renderer.shadowMap.enabled&&g.state().saved===1&&g.state().material.needsUpdate,"standalone Low persists and disables shadows");
+ let quality="low",choice="hub",cycles=0;const shared={get:()=>({quality,choice}),label:()=>choice+":"+quality,cycle(){cycles++;choice="standard";quality="standard"},pixelRatio:(r,w,h)=>quality==="low"?Math.sqrt(921600/(w*h)):quality==="high"?2:r,rendererOptions:o=>({...o,antialias:quality!=="low"}),shadows:(renderer,scene,enabled)=>{renderer.shadowMap.enabled=enabled&&quality!=="low"}};
+ g=graphicsHarness(shared);g.initializeRenderer();g.applyGraphicsQuality();
+ assert(g.graphicsMode()==="low"&&!g.state().created.antialias&&!g.state().renderer.shadowMap.enabled&&g.graphicsPixelRatio(1920,1080)<1,"Hub Low inherited before renderer creation");
+ g.cycleGraphics();assert(g.graphicsMode()==="standard"&&cycles===1&&g.state().saved===0&&g.graphicsPixelRatio(1920,1080)===1&&g.state().sunL.castShadow&&g.state().renderer.shadowMap.enabled,"Hub override stays in shared store");
+ quality="high";g.applyGraphicsQuality();assert(g.graphicsMode()==="high"&&g.graphicsPixelRatio(1920,1080)===2,"shared quality changes applied");
+ assert(h.includes('"graphics-quality"')&&cam.includes("Promise.resolve(hubGraphics?.ready)")&&cam.indexOf("initializeRenderer();")<cam.indexOf("requestAnimationFrame(loop);")&&cam.includes("hubGraphics?.subscribe(applyGraphicsQuality)"),"Hub module, readiness and subscription wired");
+ assert(fx.includes('quality !== "low"')&&fx.includes('bloomPass.enabled = quality === "high"'),"Standard preserves post-processing outlines without bloom; Low bypasses composer");
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

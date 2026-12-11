@@ -246,12 +246,51 @@ const cv = $("#c"),
   mm = $("#mm"),
   mx = mm.getContext("2d");
 let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-} catch (e) {
-  $("#noGL").classList.remove("hide");
+// Open the Hub-owned preference before constructing WebGL. Existing standalone
+// graphics choices stay local; Hub installations default to inheriting the Hub.
+const hubGraphics = window.NarbeGraphics?.openGame?.("switchcab", { highRatio: 2 }) || null;
+function graphicsMode() {
+  return hubGraphics?.get().quality || (game.gfx ? "high" : "low");
+}
+function graphicsLabel() {
+  return hubGraphics?.label() || "Graphics: " + (game.gfx ? "High" : "Low");
+}
+function cycleGraphics() {
+  if (hubGraphics) hubGraphics.cycle();
+  else {
+    game.gfx = game.gfx ? 0 : 1;
+    saveGameSettings();
+  }
+  applyGraphicsQuality();
+  Voice.speak(graphicsLabel());
+}
+function graphicsPixelRatio(w, h) {
+  return hubGraphics ? hubGraphics.pixelRatio(1, w, h) : game.gfx ? Math.min(devicePixelRatio || 1, 2) : 1;
+}
+function initializeRenderer() {
+  try {
+    const options = { canvas: cv, antialias: true };
+    renderer = new THREE.WebGLRenderer(hubGraphics ? hubGraphics.rendererOptions(options) : options);
+    renderer.shadowMap.enabled = graphicsMode() !== "low";
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  } catch (e) {
+    $("#noGL").classList.remove("hide");
+  }
+}
+function applyGraphicsQuality() {
+  if (!renderer) return;
+  const shadows = graphicsMode() !== "low";
+  sunL.castShadow = shadows;
+  if (hubGraphics) hubGraphics.shadows(renderer, scene, true);
+  else if (renderer.shadowMap.enabled !== shadows) {
+    renderer.shadowMap.enabled = shadows;
+    scene.traverse(object => {
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (material) material.needsUpdate = true;
+      }
+    });
+  }
+  resize();
 }
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x4a2460, 90, 300);

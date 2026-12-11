@@ -123,18 +123,13 @@ function settingsItems(back, category) {
       saveGameSettings();
       Voice.speak("Police lights " + (game.flash ? "flashing" : "steady, no flashing"));
     }),
-    it("gfx", "Graphics: " + (game.gfx ? "High" : "Low"), () => {
-      game.gfx = game.gfx ? 0 : 1;
-      saveGameSettings();
-      resize();
-      Voice.speak("Graphics " + (game.gfx ? "high" : "low, for slower computers"));
-    }),
+    it("gfx", graphicsLabel(), cycleGraphics),
     it("outline", "Outlines: " + (game.outline !== 0 ? "On" : "Off"), () => {
       game.outline = game.outline !== 0 ? 0 : 1;
       saveGameSettings();
       Voice.speak(
         game.outline
-          ? "Outlines on. Police cars glow red and your next passenger glows gold, even behind buildings. Needs Graphics: High."
+          ? "Outlines on. Police cars glow red and your next passenger glows gold, even behind buildings. Available in High or Standard graphics."
           : "Outlines off",
       );
     }),

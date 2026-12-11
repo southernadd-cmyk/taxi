@@ -771,13 +771,13 @@ function updateCamera(dt, now) {
   skyMesh.position.copy(camPos);
   sunL.target.position.copy(camLook);
   sunL.position.set(camLook.x - 50, 90, camLook.z - 40);
-  sunL.castShadow = game.gfx === 1;
+  sunL.castShadow = graphicsMode() !== "low";
 }
 function resize() {
   if (!renderer) return;
   const w = innerWidth,
     h = innerHeight;
-  renderer.setPixelRatio(game.gfx ? Math.min(devicePixelRatio || 1, 2) : 1);
+  renderer.setPixelRatio(graphicsPixelRatio(w, h));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const barH = $("#bar").classList.contains("hide") ? 0 : $("#bar").offsetHeight;
@@ -801,11 +801,15 @@ applyUI();
 if (typeof installHubScan === 'function') installHubScan();
 hints();
 $("#menuSub").textContent = "Loading the city…";
-loadAssets().then(() => {
+Promise.resolve(hubGraphics?.ready).catch(() => {}).then(() => {
+  initializeRenderer();
+  return loadAssets();
+}).then(() => {
   setupFX();
   buildLevel(BUILTIN[0]);
   spawnTraffic();
-  resize();
+  applyGraphicsQuality();
+  hubGraphics?.subscribe(applyGraphicsQuality);
   titleMenu();
   requestAnimationFrame(loop);
 });

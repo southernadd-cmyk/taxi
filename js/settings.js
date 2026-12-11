@@ -181,7 +181,7 @@ function settingsItems(back, category) {
     it("sfx", "Sound Effects: " + (game.sfx ? "On" : "Off"), () => {
       game.sfx = !game.sfx;
       saveGameSettings();
-      if (window.SafeAudio) SafeAudio.setEnabled(game.sfx);
+      syncSoundEffects();
       Voice.speak("Sound effects " + (game.sfx ? "on" : "off"));
     }),
     {

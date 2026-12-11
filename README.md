@@ -80,17 +80,17 @@ Switch Cab supports the shared platform, scan controller, voice manager and Safe
 
 The game is independently available on GitHub Pages; inclusion in Benny’s Hub is a separate decision by its maintainers.
 
-For Hub deployment, copy the game directory into `bennyshub/apps/games/SWITCHCAB/`, preserving `js/`, `assets/` and the HTML entry point, then register the game through the Hub's normal process. Cross-origin browser storage cannot share settings with the Hub.
+For Hub deployment, copy the game directory into `bennyshub/apps/games/SWITCHCAB/`, preserving `js/`, `assets/`, `vendor/` and the HTML entry point, then register the game through the Hub's normal process. Cross-origin browser storage cannot share settings with the Hub.
 
 ## Run locally
 
-No build step is required. Serve the repository over HTTP so the 3D models can load:
+No build step or external CDN is required. The engine (Three.js r128), loader, shaders, post-processing scripts, fonts and 3D models are bundled with the game. Serve the complete repository over HTTP so the 3D models can load, including on a local network without internet access:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000 in a browser with WebGL support. GitHub Pages also works directly.
+Open http://localhost:8000 in a browser with WebGL support. GitHub Pages also works directly. This is offline-ready packaging for a local HTTP server or the Hub's offline library, not a standalone service-worker/PWA cache for launching GitHub Pages without connectivity. Device speech and optional Hub services depend on their own available voices and assets.
 
 ## Project details
 

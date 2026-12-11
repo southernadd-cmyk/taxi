@@ -132,6 +132,28 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  function lum(hex){return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0)}
  const contrast=(x,y)=>(Math.max(lum(x),lum(y))+.05)/(Math.min(lum(x),lum(y))+.05);
  assert(contrast("ffffff","34265d")>=7&&contrast("211532","ffdb55")>=7,"selected and unselected label contrast exceeds 7:1");
+ // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
+ const root=path.join(__dirname,".."),crypto=require("node:crypto");
+ const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");
+ const vendors={"build/three.min.js":"b14f47c0908bab15e890b468d53bb07db0be3a18","examples/js/loaders/GLTFLoader.js":"cfa518ede1b0893f1da14347d78fcd19355f3686","examples/js/shaders/CopyShader.js":"2e89bee22f1dacae0ff72c2dee9edf31e6157de0","examples/js/shaders/LuminosityHighPassShader.js":"a5eab35a5bbf972776b92b45b84e487ab48b9548","examples/js/shaders/FXAAShader.js":"2a45631c727c28e03d1885e755e96e2b6a9992ae","examples/js/postprocessing/EffectComposer.js":"e7054cad6305b1711f80ec33e7ea3e8dbfe59449","examples/js/postprocessing/RenderPass.js":"b212e77958e3eed8d437f8246e676bbd03d5b0c0","examples/js/postprocessing/ShaderPass.js":"9c508b36ee8f4f96f6a5fbbd4c08d945e721e088","examples/js/postprocessing/UnrealBloomPass.js":"66316b38207c6d22d924684cbe2e9e7d23e62a0b","examples/js/postprocessing/OutlinePass.js":"088b40fb592557f264138af65aa10928934c6255"};
+ const localScripts=[...h.matchAll(/^\s*<script\s+src="([^"]+)"/gm)].map(m=>m[1].split("?")[0]);
+ const localLinks=[...h.matchAll(/<link\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
+ assert([...localScripts,...localLinks].every(p=>!/^([a-z]+:|\/\/)/i.test(p)&&fs.existsSync(path.resolve(root,p))),"all static scripts, styles and icon are bundled locally");
+ assert(localScripts.filter(p=>p.startsWith("vendor/three-r128/")).length===Object.keys(vendors).length,"all ten pinned engine scripts loaded");
+ for(const [file,sha] of Object.entries(vendors)){
+   const p="vendor/three-r128/"+file;
+   assert(localScripts.includes(p)&&gitBlob(fs.readFileSync(path.join(root,p)))===sha,"pinned upstream library "+file);
+ }
+ assert(fs.readFileSync(path.join(root,"vendor/three-r128/LICENSE"),"utf8").includes("MIT"),"Three.js licence retained");
+ for(const [font,sha] of [["bungee","59dfddc539f9ebbaf5134c7b272970d88aba0ba9"],["nunito","2ec1f4b0676c83ef33049db87b311171699e9192"]]){
+   const p="vendor/fonts/"+font+".css",css=fs.readFileSync(path.join(root,p),"utf8");
+   const data=css.match(/data:font\/ttf;base64,([A-Za-z0-9+/=]+)/)?.[1];
+   assert(localLinks.includes(p)&&data&&gitBlob(Buffer.from(data,"base64"))===sha,"pinned local "+font+" font");
+   assert(fs.readFileSync(path.join(root,"vendor/fonts/"+font+"-OFL.txt"),"utf8").includes("SIL OPEN FONT LICENSE"),"font licence retained");
+ }
+ for(const p of ["assets/taxi/scene.gltf","assets/city/modular_city_environment.glb"])assert(fs.existsSync(path.join(root,p)),"local model "+p);
+ const taxi=JSON.parse(fs.readFileSync(path.join(root,"assets/taxi/scene.gltf"),"utf8"));
+ for(const entry of [...(taxi.buffers||[]),...(taxi.images||[])])if(entry.uri&&!entry.uri.startsWith("data:"))assert(!/^(?:[a-z]+:|\/)/i.test(entry.uri)&&fs.existsSync(path.join(root,"assets/taxi",decodeURIComponent(entry.uri))),"local taxi resource "+entry.uri);
  return n;
 }
 console.log(`${visualTests(...["index.html","js/input-scanning-voice.js","js/city.js","js/city-editor-and-camera.js","js/turns-carpool-police.js","js/visual-effects.js","js/models.js","js/settings.js"].map(p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8")))} visual checks passed`);

@@ -25,7 +25,7 @@ function quickTests(source,assert){
  let checks=0;const eq=(a,b)=>{assert.equal(a,b);checks++};
  eq(api.quickRouteLength(1,[3,0]),3);eq(api.quickRouteLength(1,[2,0]),2);eq(api.quickRouteLength(1,[1,0]),1);
  eq(api.quickRouteLength(1,[5,0]),3);eq(api.quickRouteLength(1,[1,2]),1);
- for(const patch of [{modeKey:"practice"},{modeKey:"daily"},{modeKey:"cruise"},{mode:"menu"},{testing:true},{game:{nav:1}},{nitroArmed:true},{cops:[{}]},{rival:{}},{heat:1},{pendingDares:[{}]},{shift:{fuel:10,onboard:[]}},{shift:{fuel:40,onboard:[{dest:[3,0],dare:{}}]}},{shift:{fuel:40,onboard:[{dest:[3,0],patience:4}]}}]){
+ for(const patch of [{modeKey:"practice"},{modeKey:"daily"},{modeKey:"cruise"},{mode:"menu"},{testing:true},{game:{nav:1}},{game:{nav:2}},{nitroArmed:true},{cops:[{}]},{rival:{}},{heat:1},{pendingDares:[{}]},{shift:{fuel:10,onboard:[]}},{shift:{fuel:40,onboard:[{dest:[3,0],dare:{}}]}},{shift:{fuel:40,onboard:[{dest:[3,0],patience:4}]}}]){
    api.reset();api.configure(patch);eq(api.quickRouteLength(1,[3,0]),0);
  }
  api.reset();api.configure({waiting:[{x:1,y:0}]});eq(api.quickRouteLength(1,[3,0]),1);

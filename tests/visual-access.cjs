@@ -76,6 +76,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  sh.choose("map");assert(sh.game.northUpMap===true&&sh.saves()===4&&sh.current().keep==="map","north-up minimap preference saved");
  sh.choose("map");assert(sh.game.northUpMap===false&&sh.saves()===5,"heading-up restored");
  sh.choose("back");sh.choose("driving");
+ for(const [value,label] of [[2,"Hint only"],[1,"Off"],[0,"Full"]]){sh.choose("nav");assert(sh.game.nav===value&&sh.current().items.find(x=>x.id==="nav").label==="GPS: "+label&&sh.current().keep==="nav","GPS mode cycles and retains focus");}
  for(const [speed,label] of [[2,"Fast"],[3,"Very fast"],[0,"Slow"],[1,"Normal"]]){sh.choose("speed");assert(sh.game.speed===speed&&sh.current().items.find(x=>x.id==="speed").label==="Driving animation: "+label&&sh.current().keep==="speed","driving animation cycles and retains focus");}
  sh.choose("back");sh.choose("switches");
  sh.choose("sensitivity");assert(sh.localAcc.inputSensitivity===100&&sh.current().keep==="sensitivity","sensitivity change retains focus");
@@ -109,7 +110,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  hv=hud.render(true,"editor");assert(!hv.simple&&hv.mission.innerHTML.includes("City"),"editor unaffected");
  assert(h.includes("#hud.simple-driving #mm")&&h.includes("#hud.simple-driving .pbar"),"optional map and redundant progress bar hidden");
  const mapSource=turns.slice(turns.indexOf("function minimapRotation("),turns.indexOf("/* ---------- render loop ---------- */"));
- const mapHarness=new Function(`let RM=false,game={},mode="play",car={d:0,ang:0},G=9,NODE=22,EXT=176,DX=[0,1,0,-1],DZ=[-1,0,1,0],closed=new Set(),goodies={},waiting=[{x:2,y:3,size:"LONG",col:0xffffff}],shift={onboard:[{dest:[4,4]}]},cops=[],mm={width:360};
+ const mapHarness=new Function(`let RM=false,game={nav:0},mode="play",modeKey="shift",car={d:0,ang:0},G=9,NODE=22,EXT=176,DX=[0,1,0,-1],DZ=[-1,0,1,0],closed=new Set(),goodies={},waiting=[{x:2,y:3,size:"LONG",col:0xffffff}],shift={onboard:[{dest:[4,4]}]},cops=[],mm={width:360};
  let angle=0,stack=[],texts=[],arrows=[],rotations=[];const pos=()=>[88,88],routeNodes=()=>[];
  const mx={save(){stack.push(angle)},restore(){angle=stack.pop()},translate(){},rotate(a){angle+=a;rotations.push(a)},clearRect(){},fillRect(){},beginPath(){},moveTo(x,y){if(x===0&&y===-22)arrows.push(angle)},lineTo(){},stroke(){},arc(){},fill(){},rect(){},closePath(){},fillText(label){texts.push([label,angle])}};
  ${mapSource}
@@ -216,6 +217,29 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
    assert(results.every(r=>r.arrivals===1&&r.x===1&&r.events===r.frames),"each animation speed resolves exactly one block with segment events");
    assert(results.every((r,i)=>!i||r.frames<results[i-1].frames),"faster options reduce animation frames");
  }
+ // GPS directions keep their relative ordering unless the player chooses Full.
+ const junctionSource=turns.slice(turns.indexOf("function openJunction("),turns.indexOf("function nitroItem("));
+ const gpsHarness=new Function("nav","modeKey",`const game={nav,guide:1,wait:5000},car={x:2,y:2,d:0,moving:false},shift=null,DX=[0,1,0,-1],DZ=[-1,0,1,0],NODE=16,COMPASS=["north","east","south","west"],REL=["straight on","right","turn around","left"],DIRWORD=Object.fromEntries(REL.map(x=>[x,[x,x,x,x]]));
+ let autoT=null,shown,timers=0,nitroArmed=false;const clearTimeout=()=>{},setTimeout=()=>++timers,target=()=>[3,2],routeDir=()=>1,canGo=()=>true,valid=()=>true,edgeKey=()=>"",goodies={},danger=()=>false,relName=d=>REL[(d-car.d+4)%4],arrows=REL.map(()=>({position:{set(){}},rotation:{},userData:{}})),targets=()=>[],pauseMenu=()=>{},buildRoute=()=>{},updateHud=()=>{},guidance=()=>"Directions",matchingJunctionFocus=()=>null,showBar=items=>shown=items,acc=()=>({auto:false}),quickRouteItem=()=>({id:"quickRoute"});
+ ${junctionSource}
+ openJunction("Directions");return {roads:shown.filter(x=>x.id.startsWith("dir")),ids:shown.map(x=>x.id),timers};`);
+ const fullGPS=gpsHarness(0,"shift"),hintGPS=gpsHarness(2,"shift"),offGPS=gpsHarness(1,"shift");
+ assert(fullGPS.roads[0].id==="dir1"&&fullGPS.ids.includes("quickRoute")&&fullGPS.timers===1,"Full prioritises recommended road and supports shortcuts and auto GPS");
+ assert(hintGPS.roads.map(x=>x.id).join(",")==="dir0,dir3,dir1,dir2"&&hintGPS.roads[2].say.includes("GPS way")&&!hintGPS.ids.includes("quickRoute")&&hintGPS.timers===0,"Hint names GPS road in natural scan order without shortcuts or auto drive");
+ assert(offGPS.roads.map(x=>x.id).join(",")==="dir0,dir3,dir1,dir2"&&offGPS.roads.every(x=>!x.gps&&!x.say.includes("GPS way"))&&offGPS.timers===0&&!offGPS.ids.includes("quickRoute"),"Off has no recommendation");
+ assert(gpsHarness(1,"practice").roads[0].id==="dir1","practice keeps teaching GPS regardless of setting");
+ assert(cam.includes("game.nav !== 0 && modeKey !== 'practice'")&&turns.includes("const r = game.nav !== 0 && modeKey !== 'practice' ? [] : routeNodes();"),"hint and off hide full route on road and minimap");
+ const policeSource=turns.slice(turns.indexOf("function patrolCount("),turns.indexOf("function clearCops("));
+ const patrolHarness=new Function(`const game={diff:0,cops:2};let shift={level:1},modeKey="shift",cops=[],copMeshes=[],removed=[];
+ const scene={remove:m=>removed.push(m)},copCap=()=>game.diff===2?4:3;
+ function addCop(){const c={chasing:true};cops.push(c);copMeshes.push({});return c}
+ ${policeSource}
+ return {game,shift,patrolCount,topUpPatrols,removeRelaxedPatrols,cops,copMeshes,removed};`)();
+ for(let level=1;level<=100;level++){patrolHarness.shift.level=level;patrolHarness.topUpPatrols();assert(patrolHarness.patrolCount()===0&&patrolHarness.cops.length===0,"no Relaxed patrols at level "+level);}
+ patrolHarness.game.diff=1;patrolHarness.shift.level=3;patrolHarness.topUpPatrols();assert(patrolHarness.cops.length===1,"Normal patrol appears at level 3");
+ patrolHarness.game.diff=0;patrolHarness.cops.push({chasing:true});patrolHarness.copMeshes.push({});patrolHarness.topUpPatrols();assert(patrolHarness.cops.length===1&&patrolHarness.cops[0].chasing&&patrolHarness.removed.length===1&&patrolHarness.copMeshes.length===1,"remove old patrol without removing active chase or misaligning meshes");
+ patrolHarness.game.diff=2;patrolHarness.shift.level=2;assert(patrolHarness.patrolCount()===1,"Tough patrol appears at level 2");
+ assert(fs.readFileSync(path.join(__dirname,"../js/shift.js"),"utf8").includes(".filter(c => game.diff !== 0 || c.chasing !== false)"),"old saved Relaxed patrols filtered at resume");
  // Offline package: verify loaded local dependencies and their exact upstream Git blob hashes.
  const root=path.join(__dirname,".."),crypto=require("node:crypto");
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");

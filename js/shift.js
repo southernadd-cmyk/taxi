@@ -10,7 +10,7 @@ function statusSections() {
     const n = moves(car.x, car.y, ...target.node);
     destination = target.name + ". " + (n === 0 ? "You are here." : n >= 1e9 ? "No open route." : plural(n, "move") + " away.");
     if (n > 0 && n < 1e9) {
-      if (game.nav && !practice) {
+      if (game.nav === 1 && !practice) {
         const dx = target.node[0] - car.x, dy = target.node[1] - car.y;
         destination += " " + [dx && Math.abs(dx) + " " + (dx > 0 ? "east" : "west"), dy && Math.abs(dy) + " " + (dy > 0 ? "south" : "north")].filter(Boolean).join(" and ") + ".";
       } else {
@@ -265,7 +265,7 @@ function resume(sg) {
       rival.ang = (-rival.d * Math.PI) / 2;
     }
   }
-  (sg.cops || []).forEach((c) => {
+  (sg.cops || []).filter(c => game.diff !== 0 || c.chasing !== false).forEach((c) => {
     cops.push({
       x: c.x,
       y: c.y,

@@ -50,6 +50,7 @@ function settingsItems(back, category) {
     }),
     it("diff", "Passengers: " + ["Relaxed", "Normal", "Tough"][game.diff], () => {
       game.diff = (game.diff + 1) % 3;
+      if (game.diff === 0) removeRelaxedPatrols();
       saveGameSettings();
       Voice.speak(
         [
@@ -59,14 +60,14 @@ function settingsItems(back, category) {
         ][game.diff],
       );
     }),
-    it("nav", "Navigation: " + (game.nav ? "Compass only" : "Full GPS"), () => {
-      game.nav = game.nav ? 0 : 1;
+    it("nav", "GPS: " + ({0:"Full",2:"Hint only",1:"Off"}[game.nav]), () => {
+      game.nav = ({0:2,2:1,1:0}[game.nav]);
       saveGameSettings();
-      Voice.speak(
-        game.nav
-          ? "Compass only. No GPS line. You hear which way to go by compass. Fares pay half as much again."
-          : "Full GPS. The best way is always first.",
-      );
+      Voice.speak({
+        0: "GPS full. The recommended road is scanned first among roads. Route line and eligible shortcuts are available.",
+        2: "GPS hint only. The recommended road is named, but roads stay in their usual order. No route line, shortcut or automatic GPS driving.",
+        1: "GPS off. No recommended road or route line. Destination compass bearings remain available. Fares pay half as much again.",
+      }[game.nav]);
     }),
     it("guide", "Spoken directions: " + (game.guide ? "Full" : "Short"), () => {
       game.guide = game.guide ? 0 : 1;
@@ -88,8 +89,9 @@ function settingsItems(back, category) {
       saveGameSettings();
       Voice.speak("Driving animation " + ["slow", "normal", "fast", "very fast"][game.speed] + ". Junction choices and scan speed are unchanged.");
     }),
-    it("wait", "At junctions: " + (a.auto ? "wait for me (one switch)" : J[JV.indexOf(game.wait)]), () => {
+    it("wait", "At junctions: " + (a.auto ? "wait for me (one switch)" : game.nav !== 0 ? "wait for me (GPS not full)" : J[JV.indexOf(game.wait)]), () => {
       if (acc().auto) { Voice.speak('One switch always waits at junctions.'); return; }
+      if (game.nav !== 0) { Voice.speak('Hint only and GPS off always wait for your choice.'); return; }
       game.wait = JV[(JV.indexOf(game.wait) + 1) % 3];
       saveGameSettings();
       Voice.speak(

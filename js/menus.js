@@ -12,7 +12,7 @@ function updateMovingPause() {
     movingPauseButton.textContent = "⏸ Pause";
     movingPauseButton.setAttribute("aria-label", "Pause driving");
     movingPauseButton.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:1000;min-height:64px;min-width:132px;padding:12px;background:#18122d;color:white;border:3px solid white;border-radius:12px;font:bold 22px sans-serif;cursor:pointer";
-    movingPauseButton.onclick = () => { if (mode === "play" && car.moving && !menuOpen()) { resetKeys(); pauseMenu(); } };
+    movingPauseButton.onclick = () => { if (mode === "play" && car.moving && !menuOpen()) { resetKeys(); showSelectionFeedback({ label: "Pause" }); pauseMenu(); } };
     document.body.appendChild(movingPauseButton);
   }
   if (movingPauseButton) movingPauseButton.hidden = !visible;

@@ -83,10 +83,10 @@ function settingsItems(back, category) {
       saveGameSettings();
       Voice.speak("Engine sound " + (game.engine ? "on" : "off"));
     }),
-    it("speed", "Car speed: " + ["Slow", "Normal", "Fast"][game.speed], () => {
-      game.speed = (game.speed + 1) % 3;
+    it("speed", "Driving animation: " + ["Slow", "Normal", "Fast", "Very fast"][game.speed], () => {
+      game.speed = (game.speed + 1) % 4;
       saveGameSettings();
-      Voice.speak("Car speed " + ["slow", "normal", "fast"][game.speed]);
+      Voice.speak("Driving animation " + ["slow", "normal", "fast", "very fast"][game.speed] + ". Junction choices and scan speed are unchanged.");
     }),
     it("wait", "At junctions: " + (a.auto ? "wait for me (one switch)" : J[JV.indexOf(game.wait)]), () => {
       if (acc().auto) { Voice.speak('One switch always waits at junctions.'); return; }

@@ -8,7 +8,8 @@ const G = 9,
   SZ = NODE - ROAD;
 const DX = [0, 1, 0, -1],
   DZ = [-1, 0, 1, 0];
-const SPEEDS = [0.28, 0.42, 0.6];
+const SPEEDS = [0.28, 0.42, 0.6, 0.85];
+// Visual interpolation only: turn resolution remains at junction arrival.
 const HOLD_MS = 800;
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 let RM = motionPreference.matches;

@@ -679,7 +679,26 @@ function continueQuickRoute(say) {
   drive(q.d, { ...q, remaining: q.remaining - 1 });
   return true;
 }
-function openJunction(speech) {
+// A small separate record avoids rewriting the entire ride on each scan step.
+let junctionScanActive = false, junctionCheckpoint = null, junctionFocus = null, checkpointSequence = 0;
+function recordJunctionFocus(item) {
+  if (!junctionScanActive || !junctionCheckpoint || mode !== "play" || testing || modeKey === "practice" || car.moving || menuOpen() || $("#bar").classList.contains("hide")) return;
+  const next = item?.id ? { id: item.id, say: item.say || item.label || "" } : null;
+  if (JSON.stringify(next) === JSON.stringify(junctionFocus)) return;
+  junctionFocus = next;
+  store("switchcity-junction-focus", { checkpoint: junctionCheckpoint, focus: next });
+}
+function restoreJunctionFocus(sg) {
+  junctionCheckpoint = sg.scanCheckpoint || null;
+  const saved = load("switchcity-junction-focus", null);
+  junctionFocus = junctionCheckpoint && saved?.checkpoint === junctionCheckpoint ? saved.focus : null;
+}
+function matchingJunctionFocus(items, focus) {
+  if (!focus || typeof focus.id !== "string") return null;
+  const item = items.find(it => it.id === focus.id && !it.disabled && !it.hidden);
+  return item && (item.say || item.label || "") === focus.say ? item.id : null;
+}
+function openJunction(speech, restoreFocus = null) {
   const practice = modeKey === 'practice';
   car.moving = false;
   clearTimeout(autoT);
@@ -784,6 +803,7 @@ function openJunction(speech) {
       (speech || (game.guide ? guidance() : "")) +
       (shut.length ? " Road closed " + shut.join(" and ") + "." : "")
     ).trim() || null,
+    "", matchingJunctionFocus(items, restoreFocus), true,
   );
   if (!practice && game.wait && !acc().auto && g >= 0 && !danger(g))
     autoT = setTimeout(() => {
@@ -838,6 +858,7 @@ function refreshOptions(keep) {
   Scan.setItems(Scan.items, keep);
 }
 function drive(d, quick = null) {
+  junctionScanActive = false;
   clearTimeout(autoT);
   const segs = nitroArmed && canGo(car.x + DX[d], car.y + DZ[d], d) ? 2 : 1;
   if (segs === 2) {
@@ -1490,10 +1511,16 @@ function todayStr() {
   const d = new Date();
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 }
-function saveGame() {
+function saveGame(preserveFocus = false) {
   if (modeKey === 'practice' || testing || mode !== "play") return;
+  if (!preserveFocus || !junctionCheckpoint) {
+    junctionCheckpoint = Date.now() + ":" + (++checkpointSequence);
+    junctionFocus = null;
+    store("switchcity-junction-focus", { checkpoint: junctionCheckpoint, focus: null });
+  }
   saveProgress();
   store("switchcity-game3", {
+    scanCheckpoint: junctionCheckpoint,
     modeKey,
     levelId: level.id,
     ...(level.builtin ? {} : { citySnapshot: JSON.parse(JSON.stringify(level)) }),

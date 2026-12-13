@@ -723,6 +723,22 @@
       #hud.simple-driving .seat { padding: 4px 8px; margin-top: 4px; gap: 4px 8px; }
       #hud.simple-driving #cash { font-size: calc(24px * var(--s)); padding: 3px 9px; }
       #hud.simple-driving #stars:empty { display: none; }
+
+      /* Fit ordinary menus on landscape displays without shrinking the driving controls.
+         Keep overflow available for narrow screens, zoom and unusually long menus. */
+      @media (min-width: 1000px) {
+        #menu { padding: 12px 20px; }
+        #menuTitle { font-size: clamp(40px, 7vh, 76px); margin-top: 4px; padding-bottom: 16px; }
+        #menuTitle::after { height: 10px; }
+        #menuSub { font-size: calc(22px * var(--s)); margin: 8px 0 10px; max-width: 70ch; padding: 6px 12px; }
+        #menuList { width: min(1560px, 100%); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        #menuList .opt { min-height: calc(64px * var(--s)); font-size: calc(24px * var(--s)); padding: 8px 12px; gap: 6px; border-radius: 16px; }
+        #menu .hint { margin: 8px 0 0; font-size: calc(18px * var(--s)); }
+      }
+      @media (min-width: 700px) and (max-width: 999px) {
+        #menuList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #menuList .opt { min-height: calc(64px * var(--s)); font-size: calc(22px * var(--s)); padding: 8px 10px; }
+      }
     </style>
   </head>
   <body>

@@ -37,7 +37,7 @@ function statusSections() {
   if (practice) result.unshift({id:"task",label:"Practice instructions",detail:practiceStageLabel().replace(" / ", " of ") + ". " + practiceInstruction()});
   else if (shift) result.unshift(
     {id:"resources",label:"Fuel and nitro",detail:(shift.fuel == null ? "Unlimited fuel." : "Fuel: " + plural(shift.fuel,"move") + " left.") + " Nitro: " + shift.nitro + " left. " + (nitroArmed ? "Nitro armed." : "Nitro not armed.")},
-    {id:"progress",label:"Money and shift progress",detail:"Level " + shift.level + ". " + shift.strikes + " of " + MAX_STRIKES + " strikes. " + plural(shift.delivered,"fare") + " delivered. " + shift.earned + " dollars earned this shift. Balance " + cash + " dollars."}
+    {id:"progress",label:"Money and shift progress",detail:"Level " + shift.level + ". " + (game.diff === 0 ? "No strike limit. " : shift.strikes + " of " + MAX_STRIKES + " strikes. ") + " + plural(shift.delivered,"fare") + " delivered. " + shift.earned + " dollars earned this shift. Balance " + cash + " dollars."}
   );
   else result.unshift({id:"progress",label:"Cruise progress",detail:plural(roamCoins,"coin") + " collected. Balance " + cash + " dollars."});
   if (shift) {
@@ -138,7 +138,7 @@ function pauseMenu(keepId) {
   showMenu(
     "Paused",
     shift
-      ? `Level ${shift.level}   Strikes ${shift.strikes} of ${MAX_STRIKES}   $${shift.earned} earned`
+      ? `Level ${shift.level}   ${game.diff === 0 ? "No strike limit" : `Strikes ${shift.strikes} of ${MAX_STRIKES}`}   $${shift.earned} earned`
       : "Your cab is parked and waiting.",
     items,
     "Paused", keepId,
@@ -226,11 +226,11 @@ function start(k, levelId, lvObj) {
   refreshMarkers();
   saveGame();
   if (shift) {
-    banner(daily ? "Daily challenge" : "Shift start", "Three strikes and you are out");
+    banner(daily ? "Daily challenge" : "Shift start", game.diff === 0 ? "Drive at your own pace" : "Three strikes and you are out");
     openJunction(
       (daily ? "Daily challenge. Everyone gets the same city and fares today. " : "Your shift starts now. ") +
         (game.diff === 0
-          ? "Relaxed shift. Your cab has three seats. Fuel and passenger patience are unlimited. There are no police patrols or rival taxis. Optional police chases can still occur when enabled. "
+          ? "Relaxed shift. Your cab has three seats. Fuel and passenger patience are unlimited. There are no police patrols or rival taxis. Optional police chases can still occur when enabled. Being caught costs money and fares, but never ends a relaxed shift. There is no strike limit. "
           : "Your cab has three seats. Collect passengers, drop them off before they lose patience, and keep away from the police. Three strikes or an empty fuel tank ends the shift. ") +
         guidance(),
     );

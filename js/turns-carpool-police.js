@@ -1022,7 +1022,7 @@ function arrive(caught) {
       if (rival) add("A rival taxi has entered the city and is competing for fares.");
     }
   }
-  if (shift && shift.fuel != null) {
+  if (shift && game.diff !== 0 && shift.fuel != null) {
     if (shift.fuel <= 0) {
       saveProgress();
       shift.endReason = "fuel";
@@ -1039,7 +1039,7 @@ function arrive(caught) {
       add(`Fuel low: ${shift.fuel} moves left. Deliver fares to refuel.`);
     }
   }
-  if (shift && shift.strikes >= MAX_STRIKES) {
+  if (shift && game.diff !== 0 && shift.strikes >= MAX_STRIKES) {
     shift.endReason = "strikes";
     saveProgress();
     ((s) =>
@@ -1332,17 +1332,17 @@ function busted() {
   cash = Math.max(0, cash - 100);
   if (shift) {
     shift.onboard = [];
-    shift.strikes++;
+    if (game.diff !== 0) shift.strikes++;
     shift.streak = 0;
   }
   sfx("bust");
-  banner("Busted", shift ? "Strike " + shift.strikes : "Fined $100");
+  banner("Busted", shift && game.diff !== 0 ? "Strike " + shift.strikes : "Fined $" + fine);
   saveProgress();
   return (
     "Busted! The police caught you. " +
     (lost ? "Your passengers ran off without paying. " : "") +
     "You lost " + fine + " dollars." +
-    (shift ? " Strike " + shift.strikes + "." : "")
+    (shift && game.diff !== 0 ? " Strike " + shift.strikes + "." : shift ? " Your relaxed shift continues." : "")
   );
 }
 function lostThem() {
@@ -1512,7 +1512,7 @@ function updateHud() {
       shift.fuel != null
         ? `<span class="fuel" title="Fuel"><span style="width:${Math.max(0, Math.min(100, (shift.fuel / 60) * 100))}%" class="${shift.fuel <= 10 ? "low" : ""}"></span><em>⛽ ${shift.fuel}</em></span>`
         : "";
-    top.innerHTML = `<span class="chip lv">LEVEL ${shift.level}</span><span class="strikes">${strikes}</span>${fuel}<span class="chip">🔥 ${shift.nitro}</span><span class="chip money">$${shift.earned.toLocaleString()}</span>`;
+    top.innerHTML = `<span class="chip lv">LEVEL ${shift.level}</span>${game.diff === 0 ? "" : `<span class="strikes">${strikes}</span>`}${fuel}<span class="chip">🔥 ${shift.nitro}</span><span class="chip money">$${shift.earned.toLocaleString()}</span>`;
     const sp = Math.max(1, spareMoves() || 1);
     const cards = shift.onboard.map((p, i) => {
       const u = urgency(p),

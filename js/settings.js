@@ -201,7 +201,7 @@ function settingsItems(back, category) {
           saveProgress();
           store("switchcity-records", records);
           store("switchcity-tips", TIPS);
-          try { ["switchcity-game", "switchcity-game2", "switchcity-game3"].forEach(k => localStorage.removeItem(k)); } catch (_) {}
+          try { ["switchcity-game", "switchcity-game2", "switchcity-game3", "switchcity-junction-focus"].forEach(removeSave); } catch (_) {}
           shift = null;
           titleMenu();
         }, () => settingsCategoryMenu(back, category, "reset")),

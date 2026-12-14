@@ -1395,7 +1395,7 @@ function endShift() {
     store("switchcity-records", records);
   }
   try {
-    localStorage.removeItem("switchcity-game3");
+    removeSave("switchcity-game3");
   } catch (e) {}
   shift = null;
   clearWaiting();

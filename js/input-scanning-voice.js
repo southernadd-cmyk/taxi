@@ -1,7 +1,11 @@
 /* ======================= storage ======================= */
+// Keep test harnesses and non-profile hosts compatible; resolve once at boot.
+const taxiStorage = window.TaxiProfileStorage ? window.TaxiProfileStorage.adapter(localStorage,window.TaxiProfileStorage.browserPrefix(window)) : localStorage;
+function removeSave(k){try{taxiStorage.removeItem(k)}catch(e){}}
+function storeChecked(k,v){try{taxiStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 function load(k, d) {
   try {
-    const v = localStorage.getItem(k);
+    const v = taxiStorage.getItem(k);
     return v == null ? d : JSON.parse(v);
   } catch (e) {
     return d;
@@ -9,7 +13,7 @@ function load(k, d) {
 }
 function store(k, v) {
   try {
-    localStorage.setItem(k, JSON.stringify(v));
+    taxiStorage.setItem(k, JSON.stringify(v));
   } catch (e) {}
 }
 const game = Object.assign(

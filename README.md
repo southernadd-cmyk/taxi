@@ -117,3 +117,6 @@ See [CREDITS.md](CREDITS.md) for model and library attribution and [LICENSE.txt]
 ## Feedback
 
 If something prevents you from playing, please [open an issue](https://github.com/southernadd-cmyk/taxi/issues). If possible, include your device, browser, switch setup and the screen or action where the problem occurred.
+
+### Individual hub profiles
+Profile-aware hub launches keep each player's ride, cash, career earnings, paint collection, records, tutorial tips, junction checkpoint, custom cities and local game preferences separate. Existing standalone data is not copied or overwritten. Reset progress removes the selected player's ride and career progress, retaining that player's custom cities. Hub scan and speech preferences still use the shared managers.

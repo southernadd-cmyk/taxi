@@ -37,7 +37,7 @@ function statusSections() {
   if (practice) result.unshift({id:"task",label:"Practice instructions",detail:practiceStageLabel().replace(" / ", " of ") + ". " + practiceInstruction()});
   else if (shift) result.unshift(
     {id:"resources",label:"Fuel and nitro",detail:(shift.fuel == null ? "Unlimited fuel." : "Fuel: " + plural(shift.fuel,"move") + " left.") + " Nitro: " + shift.nitro + " left. " + (nitroArmed ? "Nitro armed." : "Nitro not armed.")},
-    {id:"progress",label:"Money and shift progress",detail:"Level " + shift.level + ". " + (game.diff === 0 ? "No strike limit. " : shift.strikes + " of " + MAX_STRIKES + " strikes. ") + " + plural(shift.delivered,"fare") + " delivered. " + shift.earned + " dollars earned this shift. Balance " + cash + " dollars."}
+    {id:"progress",label:"Money and shift progress",detail:"Level " + shift.level + ". " + (game.diff === 0 ? "No strike limit. " : shift.strikes + " of " + MAX_STRIKES + " strikes. ") + plural(shift.delivered,"fare") + " delivered. " + shift.earned + " dollars earned this shift. Balance " + cash + " dollars."}
   );
   else result.unshift({id:"progress",label:"Cruise progress",detail:plural(roamCoins,"coin") + " collected. Balance " + cash + " dollars."});
   if (shift) {

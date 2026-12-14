@@ -10,5 +10,61 @@
   "hubs": {
     "switch": true,
     "benny": true
-  }
+  },
+  "achievements": [
+    {
+      "id": "first-fare",
+      "title": "First Fare",
+      "description": "Deliver your first passenger.",
+      "progress": {
+        "event": "fare-delivered",
+        "target": 1
+      }
+    },
+    {
+      "id": "local-knowledge",
+      "title": "Local Knowledge",
+      "description": "Deliver passengers to five different destinations.",
+      "progress": {
+        "event": "destination-visited",
+        "target": 5
+      }
+    },
+    {
+      "id": "busy-shift",
+      "title": "Busy Shift",
+      "description": "Deliver five passengers.",
+      "progress": {
+        "event": "fare-delivered",
+        "target": 5
+      }
+    },
+    {
+      "id": "regular-driver",
+      "title": "Regular Driver",
+      "description": "Deliver ten passengers.",
+      "progress": {
+        "event": "fare-delivered",
+        "target": 10
+      }
+    },
+    {
+      "id": "taxi-veteran",
+      "title": "Taxi Veteran",
+      "description": "Deliver 25 passengers.",
+      "progress": {
+        "event": "fare-delivered",
+        "target": 25
+      }
+    },
+    {
+      "id": "taxi-legend",
+      "title": "Taxi Legend",
+      "description": "Deliver 50 passengers.",
+      "progress": {
+        "event": "fare-delivered",
+        "target": 50
+      }
+    }
+  ]
 }

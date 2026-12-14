@@ -194,6 +194,7 @@ function spawnWaiting(near) {
     const n = moves(node[0], node[1], dst.node[0], dst.node[1]);
     const w = {
       id: "w" + Math.floor(Math.random() * 1e9),
+      hubFareId: globalThis.SwitchCabAchievements?.newId(),
       x: node[0],
       y: node[1],
       dest: dst.node,
@@ -1111,7 +1112,7 @@ function pickUp(w) {
   if (targetPick === w) targetPick = null;
   const hide = landmarkNode(level, "HO"),
     getaway = game.cops > 0 && hide && rand() < 0.12 + 0.04 * shift.level && !nodeEq(hide, car.x, car.y);
-  const p = { dest: w.dest, destName: w.destName, pay: w.pay, getaway, dare: null, size: w.size };
+  const p = { hubFareId: w.hubFareId || globalThis.SwitchCabAchievements?.newId(), dest: w.dest, destName: w.destName, pay: w.pay, getaway, dare: null, size: w.size };
   if (getaway) {
     p.dest = hide;
     p.destName = "the Hideout";
@@ -1278,6 +1279,7 @@ function dropOff(p) {
   }
   earn(pay);
   shift.delivered++;
+  if (!testing && modeKey !== 'practice') globalThis.SwitchCabAchievements?.delivered(p,level.id);
   sfx("win");
   burst(car.x * NODE, 3, car.y * NODE, [0xffd23f, 0xff4fa3, 0x2ad1c9, 0xffffff], 50, 14);
   banner("Fare paid", "+$" + pay);

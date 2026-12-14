@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {events}=require('../js/hub-achievements.js');
+const a={hubFareId:'a',dest:[1,2]},b={hubFareId:'b',dest:[1,2]};
+assert.deepEqual(events(a,'city').map(e=>e.eventId),['fare-delivered','destination-visited']);
+assert.notEqual(events(a,'city')[0].occurrenceId,events(b,'city')[0].occurrenceId);
+assert.equal(events(a,'city')[1].occurrenceId,events(b,'city')[1].occurrenceId);
+assert.notEqual(events(a,'city')[1].occurrenceId,events(a,'other')[1].occurrenceId);
+assert.deepEqual(events(null,'city'),[]);
+const old={dest:[1,2]};assert.equal(events(old,'city')[0].occurrenceId,events(old,'city')[0].occurrenceId);
+const manifest=require('../hub.config.json');assert.equal(manifest.achievements.length,6);
+assert.equal(manifest.achievements.find(a=>a.id==='taxi-legend').progress.target,50);
+const source=fs.readFileSync(path.join(__dirname,'../js/turns-carpool-police.js'),'utf8');
+assert.match(source,/shift\.delivered\+\+;\s*if \(!testing && modeKey !== 'practice'\) globalThis\.SwitchCabAchievements\?\.delivered/);
+console.log('Switch Cab achievement events passed');

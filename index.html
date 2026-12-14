@@ -786,12 +786,15 @@
       const $ = (s) => document.querySelector(s);
     </script>
     <script>
-      if (location.pathname.startsWith("/bennyshub/")) {
+      const bennyHosted = location.pathname.startsWith("/bennyshub/");
+      let switchHosted = false;
+      try { switchHosted = window.parent !== window && window.parent.location.origin === location.origin && /^\/switch\/(?:index\.html)?$/.test(window.parent.location.pathname); } catch (_) {}
+      if (bennyHosted || switchHosted) {
         for (const type of ["keydown", "keyup"]) window.addEventListener(type, e => {
           if (e.target?.closest?.("#share textarea, #share input")) e.stopImmediatePropagation();
         }, true);
         for (const name of ["platform","scan-status-badge","choice-scan","scan-manager","voice-manager","graphics-quality","communication-channel","communication-speech","safe-audio"])
-          document.write('<script src="/bennyshub/shared/' + name + '.js"><' + '/script>');
+          document.write('<' + 'script src="' + (bennyHosted ? '/bennyshub/shared/' : 'hub/') + name + '.js"><' + '/script>');
       }
     </script>
     <script src="js/input-scanning-voice.js?v=selection-feedback-1"></script>

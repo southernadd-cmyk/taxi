@@ -94,6 +94,10 @@ The game is independently available on GitHub Pages; inclusion in Benny’s Hub 
 
 For Hub deployment, copy the game directory into `bennyshub/apps/games/SWITCHCAB/`, preserving `js/`, `assets/`, `vendor/` and the HTML entry point, then register the game through the Hub's normal process. Cross-origin browser storage cannot share settings with the Hub.
 
+## Independent Switch Game Hub
+
+The published game includes `hub.config.json` declaring compatibility with both hubs. When embedded by the same-origin [Switch Game Hub](https://southernadd-cmyk.github.io/switch/), it loads bundled MIT-licensed Narbe shared modules from `hub/` (copied from the Pipes integration; licence retained). The existing Benny-hosted path continues to load Benny's shared modules; standalone keeps local controls. The independent hub's scan and speech protocol uses the existing Narbe message names. The manifest flags declare catalogue intent, not permission to change Benny's catalogue.
+
 ## Run locally
 
 No build step or external CDN is required. The engine (Three.js r128), loader, shaders, post-processing scripts, fonts and 3D models are bundled with the game. Serve the complete repository over HTTP so the 3D models can load, including on a local network without internet access:

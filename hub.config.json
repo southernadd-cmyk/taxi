@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "taxi",
+  "title": "Switch Cab",
+  "description": "Drive a taxi, collect fares and explore a city at your own pace.",
+  "version": "1.0",
+  "launchPath": "./",
+  "image": "favicon.svg",
+  "standalone": true,
+  "hubs": {
+    "switch": true,
+    "benny": true
+  }
+}

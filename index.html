@@ -794,7 +794,7 @@
           if (e.target?.closest?.("#share textarea, #share input")) e.stopImmediatePropagation();
         }, true);
         for (const name of ["platform","scan-status-badge","choice-scan","scan-manager","voice-manager","graphics-quality","communication-channel","communication-speech","safe-audio"])
-          document.write('<script src="' + (bennyHosted ? '/bennyshub/shared/' : 'hub/') + name + '.js"><' + '/script>');
+          document.write('<script ' + 'src="' + (bennyHosted ? '/bennyshub/shared/' : 'hub/') + name + '.js"><' + '/script>');
       }
     </script>
     <script src="js/input-scanning-voice.js?v=selection-feedback-1"></script>

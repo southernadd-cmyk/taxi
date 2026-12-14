@@ -7,7 +7,7 @@ assert.equal(path.dirname(out), root, "package must be a child of repository roo
 assert.equal(path.basename(out), "_site", "package destination must be _site");
 fs.rmSync(out, { recursive:true, force:true });
 fs.mkdirSync(out, { recursive:true });
-for (const name of ["index.html","favicon.svg","js","assets","vendor","CREDITS.md","LICENSE.txt","hub","hub.config.json"]) {
+for (const name of ["index.html","favicon.svg","js","assets","vendor","CREDITS.md","LICENSE.txt","hub.config.json"]) {
   fs.cpSync(path.join(root,name),path.join(out,name),{recursive:true});
 }
 fs.writeFileSync(path.join(out,".nojekyll"),"");
@@ -23,4 +23,4 @@ assert.ok(local.some(x=>x==="vendor/three-r128/build/three.min.js"),"local Three
 assert.ok(local.some(x=>x==="vendor/fonts/bungee.css"),"local fonts are required");
 console.log("Packaged website verified: "+local.length+" local script/link dependencies.");
 
-const manifest=JSON.parse(fs.readFileSync(path.join(out,"hub.config.json"),"utf8"));assert.equal(manifest.id,"taxi");assert.equal(manifest.schemaVersion,1);assert.equal(manifest.hubs.switch,true);assert.equal(manifest.hubs.benny,true);assert.ok(fs.existsSync(path.join(out,manifest.image)));assert.ok(fs.existsSync(path.join(out,"hub/platform.js")));
+const manifest=JSON.parse(fs.readFileSync(path.join(out,"hub.config.json"),"utf8"));assert.equal(manifest.id,"taxi");assert.equal(manifest.schemaVersion,1);assert.equal(manifest.hubs.switch,true);assert.equal(manifest.hubs.benny,true);assert.ok(fs.existsSync(path.join(out,manifest.image)));

@@ -354,8 +354,7 @@ function validateCity(raw) {
   return { name: name || "Imported city", theme: raw.theme, blocks, segs, start: [...raw.start] };
 }
 function persistCities(list) {
-  try { localStorage.setItem("switchcity-levels", JSON.stringify(list)); return true; }
-  catch (_) { return false; }
+  return storeChecked("switchcity-levels", list);
 }
 function blankLevel() {
   return {

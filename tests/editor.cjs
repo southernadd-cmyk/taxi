@@ -8,7 +8,7 @@ function editorTests(e,city,shift,progress,turns){
  let level,ed={dirty:true},storage=[],fail=false,spoken="";
  const BLOCKS={Z:{},T:{},P:{},MU:{unique:true},PZ:{unique:true},HO:{unique:true}};
  const PALETTES={neon:{},beach:{},night:{}},GOODIES={coins:{},ramp:{},boxes:{},cones:{}};
- const localStorage={setItem(k,v){if(fail)throw Error("quota");storage=JSON.parse(v)}};
+ const storeChecked=(k,v)=>{if(fail)return false;storage=JSON.parse(JSON.stringify(v));return true};
  const customLevels=()=>JSON.parse(JSON.stringify(storage)),Voice={speak(s){spoken=s}},sfx=()=>{};
  ${src}
  ${save}

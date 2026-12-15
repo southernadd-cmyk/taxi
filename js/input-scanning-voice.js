@@ -194,7 +194,6 @@ const Voice = {
         if (finishLocalSpeech === finish) finishLocalSpeech = null;
         resolve(reason);
       };
-      cap = setTimeout(() => finish("timeout"), Math.min(10000, 600 + text.length * 70));
       if (M && M.speak) {
         try {
           const ticket = M.speak(text, { force });
@@ -202,9 +201,11 @@ const Voice = {
           if (ticket?.finished) Promise.resolve(ticket.finished).then(
             result => finish(result?.reason === "end" ? "ended" : result?.reason || "ended"), () => finish("error")
           );
+          else finish("error");
         } catch (_) { finish("error"); }
         return;
       }
+      cap = setTimeout(() => finish("timeout"), Math.min(90000, Math.max(6000, 3000 + text.length * 100)));
       if (!("speechSynthesis" in window)) { finish("disabled"); return; }
       finishLocalSpeech = finish;
       try {

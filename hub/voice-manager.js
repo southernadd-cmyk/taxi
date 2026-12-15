@@ -123,6 +123,24 @@ window.NarbeVoiceManager = (function () {
       finish({ reason: 'timeout', started: didStart });
       nativeTicket?.cancel();
     }, getSpeechTimeout(text, rate));
+    // The independent hub owns one optional neural engine for all embedded games.
+    // Explicit communication and per-request overrides retain native semantics.
+    if (!options.force && options.rate == null && options.pitch == null && options.volume == null) {
+      try {
+        const bridge = window.parent !== window && window.parent.SwitchHubSpeech;
+        if (bridge?.version === 1) {
+          const accepted = bridge.speak(window, String(text), reason => {
+            if (done) return;
+            didStart = reason === 'ended';
+            finish({reason: reason === 'ended' ? 'end' : reason, started: didStart});
+          });
+          if (accepted) {
+            nativeTicket = {cancel(){bridge.cancel(window)}};
+            return ticket;
+          }
+        }
+      } catch (_) { /* Standalone and other hubs retain their normal speech. */ }
+    }
     try {
       nativeTicket = speech.speak(String(text), {
         rate, pitch: options.pitch ?? settings.pitch, volume: options.volume ?? settings.volume,

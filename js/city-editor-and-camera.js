@@ -789,13 +789,29 @@ function resize() {
 addEventListener("resize", resize);
 new ResizeObserver(resize).observe($("#bar"));
 function applyMotion() {
-  RM = !!game.motion || motionPreference.matches;
+  RM = !!game.motion || motionPreference.matches || document.documentElement.dataset.hubMotion === 'true';
   document.documentElement.dataset.motion = RM ? "reduced" : "standard";
   camSnap = true;
   if (RM) setLights(0);
 }
 if (motionPreference.addEventListener) motionPreference.addEventListener("change", applyMotion);
 else if (motionPreference.addListener) motionPreference.addListener(applyMotion);
+function receiveHubDisplay(e) {
+  if (!switchHosted || e.source !== window.parent || e.origin !== location.origin || e.data?.type !== "switch-hub-display-settings-changed") return;
+  const p = e.data.settings;
+  if (!p || typeof p.highContrast !== "boolean" || typeof p.largeText !== "boolean" || typeof p.reducedMotion !== "boolean" || !["yellow","cyan","white","pink"].includes(p.highlight)) return;
+  const d = document.documentElement.dataset;
+  d.hubContrast = String(p.highContrast);
+  d.hubLarge = String(p.largeText);
+  d.hubMotion = String(p.reducedMotion);
+  d.hubHighlight = p.highlight;
+  applyMotion();
+  applyUI();
+}
+if (switchHosted) {
+  window.addEventListener("message", receiveHubDisplay);
+  window.parent.postMessage({type:"switch-hub-display-settings-request"}, location.origin);
+}
 applyMotion();
 applyUI();
 if (typeof installHubScan === 'function') installHubScan();

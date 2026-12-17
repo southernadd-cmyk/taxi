@@ -751,6 +751,27 @@
       :root[data-hub-highlight] :is(.opt.on,#menuList .opt.on) { background:var(--hub-scan); color:#111; outline-color:var(--hub-scan); box-shadow:inset 0 0 0 3px #111; }
       :root[data-hub-highlight] :is(.opt.on.braked,#menuList .opt.on.braked) { outline-style:dotted; outline-color:var(--hub-scan); }
       :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; scroll-behavior:auto!important; }
+
+      /* A04c: fit the ordinary 12–13-choice launcher in short landscape
+         frames. Keep DOM order and the existing scanner; long help and
+         unusually long lists retain the scroll fallback. */
+      @media (min-width: 600px) and (max-height: 600px) {
+        #menu { padding: 7px 12px; gap: 4px; }
+        #menuTitle { font-size: clamp(26px, 7vh, 42px); margin: 0; padding-bottom: 9px; flex: none; }
+        #menuTitle::after { height: 5px; box-shadow: none; }
+        #menuSub { font-size: calc(16px * var(--s)); line-height: 1.2; margin: 0; padding: 3px 8px; max-width: 90ch; }
+        #menuList { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(1560px, 100%); gap: 7px; padding: 5px; flex: none; }
+        #menuList .opt { min-height: max(64px, calc(48px * var(--s))); font-size: calc(16px * var(--s)); line-height: 1.1; padding: 4px 6px; gap: 3px; border-width: 3px; border-radius: 10px; box-shadow: none; }
+        #menuList .opt.on { border-width: 3px; }
+        #menu .hint { font-size: calc(12px * var(--s)); line-height: 1.15; margin: 0; }
+      }
+      @media (min-width: 600px) and (max-height: 360px) {
+        #menu { padding: 5px 9px; gap: 2px; }
+        #menuTitle { font-size: 25px; padding-bottom: 6px; }
+        #menuTitle::after { height: 3px; }
+        #menuList { gap: 5px; padding: 4px; }
+        #menuList .opt { min-height: max(64px, calc(48px * var(--s))); font-size: calc(14px * var(--s)); padding: 3px 5px; }
+      }
     </style>
   </head>
   <body>

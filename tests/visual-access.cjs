@@ -269,3 +269,20 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  return n;
 }
 console.log(`${visualTests(...["index.html","js/input-scanning-voice.js","js/city.js","js/city-editor-and-camera.js","js/turns-carpool-police.js","js/visual-effects.js","js/models.js","js/settings.js"].map(p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8")))} visual checks passed`);
+
+// HUB-A02c: run the real receiver with a fake trusted parent.
+{
+ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"../js/city-editor-and-camera.js"),"utf8");
+ const receiver=source.slice(source.indexOf("function receiveHubDisplay("),source.indexOf("if (switchHosted) {",source.indexOf("function receiveHubDisplay(")));
+ const parent={},document={documentElement:{dataset:{}}};let updates=0;
+ const receive=new Function("switchHosted","window","location","document","applyMotion","applyUI",receiver+";return receiveHubDisplay")(true,{parent},{origin:"https://example.test"},document,()=>updates++,()=>updates++);
+ const event={source:parent,origin:"https://example.test",data:{type:"switch-hub-display-settings-changed",settings:{highContrast:true,largeText:true,reducedMotion:true,highlight:"pink"}}};
+ receive({...event,source:{}});receive({...event,origin:"https://invalid.test"});receive({...event,data:{...event.data,settings:{...event.data.settings,highlight:"invalid"}}});assert.equal(updates,0);
+ receive(event);assert.deepEqual(document.documentElement.dataset,{hubContrast:"true",hubLarge:"true",hubMotion:"true",hubHighlight:"pink"});assert.equal(updates,2);
+ receive({...event,data:{...event.data,settings:{highContrast:false,largeText:false,reducedMotion:false,highlight:"cyan"}}});assert.equal(document.documentElement.dataset.hubMotion,"false");assert.equal(document.documentElement.dataset.hubHighlight,"cyan");
+ const motion=source.slice(source.indexOf("function applyMotion()"),source.indexOf("if (motionPreference.addEventListener)"));
+ const run=new Function("game","motionPreference","document","setLights","RM","camSnap",motion+";applyMotion();return RM");
+ document.documentElement.dataset.hubMotion="true";assert.equal(run({motion:false},{matches:false},document,()=>{},false,false),true);
+ console.log("PASS shared display preferences and effective reduced motion");
+}

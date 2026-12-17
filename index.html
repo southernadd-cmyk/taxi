@@ -739,6 +739,18 @@
         #menuList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         #menuList .opt { min-height: calc(64px * var(--s)); font-size: calc(22px * var(--s)); padding: 8px 10px; }
       }
+    /* Temporary hub display preferences. */
+      :root[data-hub-large="true"] { --s: 1.3; }
+      :root[data-hub-contrast="true"] { --night:#000; --deep:#000; --panel:#000; --ink:#fff; --teal:#fff; --money:#fff; }
+      :root[data-hub-contrast="true"] :is(#menu,#bar,#mission,#cash,#menuSub,#hud > div:first-child,#status,#selectionFeedback) { background:#000; color:#fff; border-color:#fff; text-shadow:none; }
+      :root[data-hub-contrast="true"] :is(.opt,#menuList .opt):not(.on) { background:#000; color:#fff; border-color:#fff; box-shadow:none; }
+      :root[data-hub-highlight="yellow"] { --hub-scan:#ffff00; }
+      :root[data-hub-highlight="cyan"] { --hub-scan:#00ffff; }
+      :root[data-hub-highlight="white"] { --hub-scan:#ffffff; }
+      :root[data-hub-highlight="pink"] { --hub-scan:#ff80cf; }
+      :root[data-hub-highlight] :is(.opt.on,#menuList .opt.on) { background:var(--hub-scan); color:#111; outline-color:var(--hub-scan); box-shadow:inset 0 0 0 3px #111; }
+      :root[data-hub-highlight] :is(.opt.on.braked,#menuList .opt.on.braked) { outline-style:dotted; outline-color:var(--hub-scan); }
+      :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; scroll-behavior:auto!important; }
     </style>
   </head>
   <body>
@@ -813,6 +825,6 @@
     <script src="js/settings.js?v=profile-saves-1"></script>
     <script src="js/shift.js?v=relaxed-strikes-1"></script>
     <script src="js/practice.js?v=communication-help-1"></script>
-    <script src="js/city-editor-and-camera.js?v=profile-saves-1"></script>
+    <script src="js/city-editor-and-camera.js?v=hub-display-1"></script>
   </body>
 </html>

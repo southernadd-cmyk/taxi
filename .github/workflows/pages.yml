@@ -51,6 +51,7 @@ jobs:
           python3 -m http.server 8000 --directory _site > /tmp/switchcab-http.log 2>&1 &
           for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           node tests/browser-release.cjs
+          node tests/browser-keyboard.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

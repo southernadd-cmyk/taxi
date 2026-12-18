@@ -8,18 +8,24 @@ function updateMovingPause() {
   if (!movingPauseButton && visible) {
     movingPauseButton = document.createElement("button");
     movingPauseButton.type = "button";
-    movingPauseButton.tabIndex = -1;
+    movingPauseButton.tabIndex = globalThis.taxiKeyboardNavigation ? 0 : -1;
     movingPauseButton.textContent = "⏸ Pause";
     movingPauseButton.setAttribute("aria-label", "Pause driving");
     movingPauseButton.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:1000;min-height:64px;min-width:132px;padding:12px;background:#18122d;color:white;border:3px solid white;border-radius:12px;font:bold 22px sans-serif;cursor:pointer";
     movingPauseButton.onclick = () => { if (mode === "play" && car.moving && !menuOpen()) { resetKeys(); showSelectionFeedback({ label: "Pause" }); pauseMenu(); } };
+    movingPauseButton.hidden = true;
     document.body.appendChild(movingPauseButton);
   }
-  if (movingPauseButton) movingPauseButton.hidden = !visible;
+  if (movingPauseButton) {
+    const becameVisible = movingPauseButton.hidden && visible;
+    movingPauseButton.hidden = !visible;
+    if (globalThis.taxiKeyboardNavigation && becameVisible && document.hasFocus()) movingPauseButton.focus();
+  }
 }
 function showMenu(title, sub, items, speech, keepId) {
   clearTimeout(autoT);
   $("#menu").classList.remove("hide");
+  if (globalThis.taxiKeyboardNavigation) updateMovingPause();
   $("#bar").classList.add("hide");
   $("#focus").classList.add("hide");
   $("#menuTitle").textContent = title;

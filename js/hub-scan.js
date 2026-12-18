@@ -1,5 +1,6 @@
 /* Same-origin Hub bridge. Standalone retains its local scanner. */
 function installHubScan() {
+  if (globalThis.taxiKeyboardNavigation) return installTaxiKeyboardNavigation();
   const manager = window.NarbeScanManager;
   if (!manager?.createChoiceScan || !window.NarbeChoiceScan || !window.NarbeVoiceManager) return false;
   let controller=null, items=[], host=null, buttons=[], groupBack=null, generation=0;
@@ -121,4 +122,81 @@ function installHubScan() {
     }
   };
   Scan=api;return true;
+}
+
+
+/* Native keyboard choices are a separate session adapter: no polling,
+   switch filter, highlight timer, parking, or hold gesture. */
+function installTaxiKeyboardNavigation() {
+  let items = [], host = null, buttons = [], groupBack = null, generation = 0;
+  const back = $("#editorBack");
+  const activeIndex = () => buttons.indexOf(document.activeElement);
+  function focusedItem() {
+    return document.activeElement === back && groupBack
+      ? { focus: "⬅ BACK", label: "Back" } : items[activeIndex()] || null;
+  }
+  function updateFocus() { window.onScanRender?.(document.hasFocus() ? focusedItem() : null, false); }
+  document.addEventListener("focusin", updateFocus);
+  document.addEventListener("focusout", () => queueMicrotask(updateFocus));
+  window.addEventListener("blur", () => window.onScanRender?.(null, false));
+  function show(list, el, onBack, keep, speech) {
+    const wasFocused = document.hasFocus();
+    const epoch = ++generation;
+    if (host && host !== el) host.replaceChildren();
+    host = el;
+    host.classList.remove("backstop");
+    items = list.filter(it => !it.hidden && !it.disabled);
+    groupBack = onBack || null;
+    buttons = items.map(it => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      if (it.html) b.innerHTML = it.html; else b.textContent = it.label;
+      b.setAttribute("aria-label", it.say || it.label);
+      b.onclick = () => {
+        if (generation !== epoch) return;
+        sfx("select");
+        showSelectionFeedback(it);
+        it.act();
+      };
+      return b;
+    });
+    host.replaceChildren(...buttons);
+    back.classList.toggle("hide", !groupBack);
+    back.onclick = groupBack ? () => {
+      if (epoch === generation) {
+        showSelectionFeedback({ label: "Back" });
+        groupBack();
+      }
+    } : null;
+    $("#status").classList.add("hide");
+    if (speech) Voice.speak(speech);
+    // Do not steal focus from the outer Hub if the player has tabbed out.
+    if (wasFocused) {
+      const k = items.findIndex(it => it.id === keep);
+      (buttons[k] || buttons[0] || (groupBack ? back : null))?.focus();
+    }
+    updateFocus();
+  }
+  Scan = {
+    get index() { return activeIndex(); },
+    get items() { return items; },
+    get braked() { return false; },
+    isActive: () => items.length > 0,
+    open(list, el, speech, keep) { show(list, el, null, keep, speech); },
+    enterGroup(list, el, onBack, keep, speech) { show(list, el, onBack, keep, speech); },
+    setItems(list, keep) { show(list, host, groupBack, keep ?? items[activeIndex()]?.id); },
+    close() {
+      generation++;
+      host?.replaceChildren();
+      host = null;
+      items = []; buttons = []; groupBack = null;
+      back.classList.add("hide"); back.onclick = null;
+      $("#status").classList.add("hide");
+      updateFocus();
+    },
+    holdForSpeech() {}, retime() {}, cancelInput() {},
+    spaceDown() {}, spaceUp() {}, enterDown() {}, enterUp() {}
+  };
+  return true;
 }

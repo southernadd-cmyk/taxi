@@ -73,6 +73,7 @@ function continueDrive() {
     Scan.close();
     hideMenu();
     resize();
+    if (globalThis.taxiKeyboardNavigation) updateMovingPause();
   } else {
     hideMenu();
     if (modeKey === "practice") practiceJunction();

@@ -244,9 +244,9 @@ function editorMenu(keepId) {
   items.push(
     {
       id: "share",
-      label: "🔗  Share codes (needs a mouse)",
-      say: "Share codes. Needs a mouse.",
-      act: shareWarning,
+      label: globalThis.taxiKeyboardNavigation ? "🔗  Share codes" : "🔗  Share codes (needs a mouse)",
+      say: globalThis.taxiKeyboardNavigation ? "Share codes" : "Share codes. Needs a mouse.",
+      act: () => globalThis.taxiKeyboardNavigation ? openShare() : shareWarning(),
     },
     { id: "back", label: "⬅️  Back", say: "Back", act: () => titleMenu("editor") },
   );
@@ -296,6 +296,7 @@ function openShare() {
       .map((l) => l.name + "\n" + enc(l))
       .join("\n\n") || "You have no cities yet. Paste a code here and press Import.";
   $("#shMsg").textContent = "";
+  if (globalThis.taxiKeyboardNavigation) $("#shareText").focus();
 }
 $("#shCopy").onclick = async () => {
   try { await navigator.clipboard.writeText($("#shareText").value); $("#shMsg").textContent = "Copied."; }

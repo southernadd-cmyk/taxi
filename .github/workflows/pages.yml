@@ -172,7 +172,7 @@ jobs:
   live-check:
     needs: deploy
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -191,7 +191,9 @@ jobs:
         env:
           TEST_URL: https://southernadd-cmyk.github.io/taxi/
           LIVE_CHECK: '1'
-        run: node tests/browser-release.cjs
+        run: |
+          node tests/browser-release.cjs
+          node tests/browser-keyboard.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

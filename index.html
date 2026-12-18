@@ -652,6 +652,11 @@
       }
       .opt.on.braked, #menuList .opt.on.braked { outline: 5px dotted #fff; outline-offset: 2px; }
       .opt:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+      :root[data-scan-exclude] button:focus-visible,
+      :root[data-scan-exclude] textarea:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+      @media (forced-colors: active) {
+        :root[data-scan-exclude] :is(button,textarea):focus-visible { outline-color: Highlight; }
+      }
       .opt .tag { white-space: normal; }
       #hud > div:first-child, #cash { background: #180f31; }
       #menuSub { background: #180f31; border-radius: 12px; padding: 10px 14px; }
@@ -805,9 +810,9 @@
       <div class="hint" id="menuHint"></div>
     </div>
     <div id="share" class="hide">
-      <b>Share a city (needs a mouse and keyboard)</b
+      <b>Share a city (copy or paste a code)</b>
       ><span>Copy this code to share your city, or paste a friend’s code and press Import.</span
-      ><textarea id="shareText"></textarea>
+      ><textarea id="shareText" aria-label="City sharing code"></textarea>
       <div style="display: flex; gap: 10px; flex-wrap: wrap">
         <button id="shCopy">Copy code</button><button id="shImport">Import code</button
         ><button id="shClose">Close</button>
@@ -822,6 +827,11 @@
       const bennyHosted = location.pathname.startsWith("/bennyshub/");
       let switchHosted = false;
       try { switchHosted = window.parent !== window && window.parent.location.origin === location.origin && /^\/switch\/(?:index\.html)?$/.test(window.parent.location.pathname); } catch (_) {}
+      const keyboardQuery = new URLSearchParams(location.search);
+      window.taxiKeyboardNavigation = switchHosted && keyboardQuery.getAll("hubKeyboard").length === 1 && keyboardQuery.get("hubKeyboard") === "1";
+      // The shared platform's input filter already honours this opt-out.
+      // Keep shared preferences and speech active, but let native buttons receive keys.
+      if (window.taxiKeyboardNavigation) document.documentElement.setAttribute("data-scan-exclude", "");
       if (bennyHosted || switchHosted) {
         for (const type of ["keydown", "keyup"]) window.addEventListener(type, e => {
           if (e.target?.closest?.("#share textarea, #share input")) e.stopImmediatePropagation();
@@ -831,8 +841,8 @@
       }
     </script>
     <script src="js/profile-storage.js?v=profile-saves-1"></script>
-    <script src="js/input-scanning-voice.js?v=profile-saves-1"></script>
-    <script src="js/hub-scan.js?v=selection-feedback-1"></script>
+    <script src="js/input-scanning-voice.js?v=keyboard-mode-1"></script>
+    <script src="js/hub-scan.js?v=keyboard-mode-1"></script>
     <script src="js/sound.js?v=audio-lifecycle-1"></script>
     <script src="js/models.js"></script>
     <script src="js/city.js?v=fast-drive-1"></script>
@@ -840,12 +850,12 @@
     <script src="js/visual-effects.js?v=hub-graphics-1"></script>
     <script src="js/progress.js?v=gps-relaxed-1"></script>
     <script src="js/hub-achievements.js"></script>
-    <script src="js/turns-carpool-police.js?v=profile-saves-1"></script>
+    <script src="js/turns-carpool-police.js?v=keyboard-mode-1"></script>
     <script src="js/traffic.js"></script>
-    <script src="js/menus.js?v=relaxed-strikes-1"></script>
-    <script src="js/settings.js?v=profile-saves-1"></script>
-    <script src="js/shift.js?v=relaxed-strikes-1"></script>
+    <script src="js/menus.js?v=keyboard-mode-1"></script>
+    <script src="js/settings.js?v=keyboard-mode-1"></script>
+    <script src="js/shift.js?v=keyboard-mode-1"></script>
     <script src="js/practice.js?v=communication-help-1"></script>
-    <script src="js/city-editor-and-camera.js?v=hub-display-1"></script>
+    <script src="js/city-editor-and-camera.js?v=keyboard-mode-1"></script>
   </body>
 </html>

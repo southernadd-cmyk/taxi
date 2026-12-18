@@ -120,3 +120,7 @@ If something prevents you from playing, please [open an issue](https://github.co
 
 ### Individual hub profiles
 Profile-aware hub launches keep each player's ride, cash, career earnings, paint collection, records, tutorial tips, junction checkpoint, custom cities and local game preferences separate. Existing standalone data is not copied or overwritten. Reset progress removes the selected player's ride and career progress, retaining that player's custom cities. Hub scan and speech preferences still use the shared managers.
+
+### Hub native keyboard mode (WCAG-01c)
+
+When launched by the same-origin Switch Game Hub with its explicit keyboard-mode session flag, the game uses ordinary Tab / Shift+Tab navigation and Enter / Space button activation instead of scanning. Driving waits for a choice; the moving Pause button can be reached directly. Settings and saved switch preferences are unchanged. Standalone and Benny-hosted switch controls retain their existing behaviour. The Hub capability will be advertised after receiver verification; this is not a WCAG or AGI conformance claim.

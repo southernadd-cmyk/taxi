@@ -89,7 +89,8 @@ function settingsItems(back, category) {
       saveGameSettings();
       Voice.speak("Driving animation " + ["slow", "normal", "fast", "very fast"][game.speed] + ". Junction choices and scan speed are unchanged.");
     }),
-    it("wait", "At junctions: " + (a.auto ? "wait for me (one switch)" : game.nav !== 0 ? "wait for me (GPS not full)" : J[JV.indexOf(game.wait)]), () => {
+    it("wait", "At junctions: " + (globalThis.taxiKeyboardNavigation ? "wait for me (keyboard mode)" : a.auto ? "wait for me (one switch)" : game.nav !== 0 ? "wait for me (GPS not full)" : J[JV.indexOf(game.wait)]), () => {
+      if (globalThis.taxiKeyboardNavigation) { Voice.speak('Keyboard mode always waits at junctions.'); return; }
       if (acc().auto) { Voice.speak('One switch always waits at junctions.'); return; }
       if (game.nav !== 0) { Voice.speak('Hint only and GPS off always wait for your choice.'); return; }
       game.wait = JV[(JV.indexOf(game.wait) + 1) % 3];

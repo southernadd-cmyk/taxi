@@ -57,8 +57,30 @@ const base=process.env.TEST_URL||"http://127.0.0.1:8000/";
   assert.equal(await frame.evaluate(()=>document.activeElement?.getAttribute("aria-label")),"Pause driving","focus follows driving action");
   await page.keyboard.press("Space");
   await frame.locator("#menuTitle").filter({hasText:"Paused"}).waitFor();
+  // Verify that the moving pause really froze an in-flight turn.
+  const state=()=>frame.evaluate(()=>({
+   mode,menu:menuOpen(),moving:car.moving,turn:turnNo,x:car.x,y:car.y,p:car.p,
+   speed:game.speed,choices:Scan.items.map(x=>x.id)
+  }));
+  const paused=await state();
+  assert.equal(paused.menu,true,"pause menu open");
+  assert.equal(paused.moving,true,"paused during an active turn");
+  assert.equal(paused.turn,n,"turn not yet complete");
+  await page.waitForTimeout(800);
+  assert.deepEqual(await state(),paused,"the paused car and turn remain frozen");
   await go("continue");
-  await frame.waitForFunction(n=>!car.moving&&turnNo>n&&Scan.items.some(x=>x.id==="pause"),n,{timeout:45000});
+  const resumed=await state();
+  assert.equal(resumed.menu,false,"continue closes the pause menu");
+  assert.ok(resumed.moving||resumed.turn>n,"continue resumes the existing turn");
+  try{
+   // Software WebGL can run at very low frame rates on shared CI runners.
+   // At slow speed, the game limits simulated time per rendered frame.
+   // Allow enough wall time without changing speed or advancing game state.
+   await frame.waitForFunction(n=>!car.moving&&turnNo>n&&Scan.items.some(x=>x.id==="pause"),n,{timeout:90000,polling:250});
+  }catch(e){
+   console.error("Keyboard resume failed:",JSON.stringify({paused,resumed,current:await state(),errors}));
+   throw e;
+  }
   await go("pause","Space");
   await go("exit");
   await page.waitForFunction(()=>window.exited===true);

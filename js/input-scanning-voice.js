@@ -686,6 +686,10 @@ function keyOf(e) {
 }
 addEventListener("keydown", (e) => {
   const k = keyOf(e);
+  if (globalThis.taxiKeyboardNavigation) {
+    if (k && e.repeat && e.target?.closest?.("button")) e.preventDefault();
+    return;
+  }
   if (!k || nativeInput(e, k)) return;
   e.preventDefault();
   if (e.repeat || keyState[k]) return;
@@ -703,6 +707,7 @@ addEventListener("keydown", (e) => {
   }
 });
 addEventListener("keyup", (e) => {
+  if (globalThis.taxiKeyboardNavigation) return;
   const k = keyOf(e);
   if (!k) return;
   const s = keyState[k];
@@ -731,6 +736,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetKeys();
 });
 function hints() {
+  if (globalThis.taxiKeyboardNavigation) {
+    const h = "Tab / Shift+Tab to move. Enter or Space to choose.";
+    $("#barHint").textContent = h;
+    $("#menuHint").textContent = h;
+    return;
+  }
   const h = acc().auto
     ? "One switch: press Enter to choose the highlighted option."
     : "Space moves to the next option. Enter chooses it.";

@@ -22,7 +22,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  assert(harness(true,0)[1]===52&&harness(false,0)[1]!==52,"reduced motion no stunt zoom");
  assert(turns.includes("game.flash && !RM ?"),"flashing overridden");
  assert(turns.includes("RM ? 0 : 7")&&turns.includes("body.rotation.x = RM ? 0"),"stunt animation reduced");
- assert(turns.includes("if (!RM) npcs.forEach")&&turns.includes("p.t += RM ? 0"),"ambient motion suppressed");
+ assert(turns.includes("stepTraffic(RM ? 0 :")&&turns.includes("else stepTraffic(RM ? 0 :")&&turns.includes("p.t += RM ? 0"),"ambient motion suppressed");
  assert(fx.includes("RM ? 0 : (BLOOM")&&fx.includes("pulsePeriod = RM ? 0"),"bloom and outline pulses disabled");
  assert(models.includes("if (RM) return;")&&models.includes("particles.splice(i, 1); continue;"),"particle emission and existing particles suppressed");
  assert(input.includes("flash: false, motion: false")&&input.includes('behavior: "instant"'),"steady defaults and instant scroll");
@@ -210,6 +210,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  const advance=new Function("SPEEDS","speed","nitro",`const game={speed},dt=.05,turn={nitro,segs:nitro?2:1,seg:0},car={p:0,x:0,y:0,d:1},RM=true,npcs=[],cops=[],rival=null,DX=[0,1,0,-1],DZ=[-1,0,1,0];let jump=null,rate=0,arrivals=0,events=0,frames=0;
  function segmentEvents(){if(car.p>1)throw Error("overshoot");events++}
  function reachNode(){arrivals++}
+ function stepTraffic(){}
  while(!arrivals&&frames++<1000){${stepSource.slice(0,stepSource.lastIndexOf("    }"))}}
  return {frames,arrivals,events,x:car.x};`);
  for(const nitro of [false,true]){

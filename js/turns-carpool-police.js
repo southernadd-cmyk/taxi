@@ -1730,7 +1730,7 @@ function loop(now) {
       const sp = SPEEDS[game.speed] * dt * (turn && turn.nitro ? 1.9 : 1);
       car.p = Math.min(1, car.p + sp);
       rate = (turn && turn.nitro) || jump ? 1 : 0.6;
-      if (!RM) npcs.forEach((n) => stepWalker(n, sp * 0.8, wander));
+      stepTraffic(RM ? 0 : sp * 0.8, sp); // still gives way when reduced motion parks traffic
       segmentEvents();
       const tp = turn ? Math.min(1, (turn.seg + Math.min(1, car.p)) / turn.segs) : 0;
       cops.forEach((c) => {
@@ -1767,7 +1767,8 @@ function loop(now) {
       );
       siren = Math.max(0, 1 - dmin / 90);
     }
-  } else if (!RM) npcs.forEach((n) => stepWalker(n, dt * 0.3, wander));
+  } else stepTraffic(RM ? 0 : dt * 0.3, 0);
+  clearCabSpot();
   ease(car, dt);
   npcs.forEach((n) => ease(n, dt));
   cops.forEach((c) => ease(c, dt));

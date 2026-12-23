@@ -9,7 +9,7 @@
   "standalone": true,
   "hubs": {
     "switch": true,
-    "benny": true
+    "benny": false
   },
   "achievements": [
     {

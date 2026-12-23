@@ -23,6 +23,6 @@ assert.ok(local.some(x=>x==="vendor/three-r128/build/three.min.js"),"local Three
 assert.ok(local.some(x=>x==="vendor/fonts/bungee.css"),"local fonts are required");
 console.log("Packaged website verified: "+local.length+" local script/link dependencies.");
 
-const manifest=JSON.parse(fs.readFileSync(path.join(out,"hub.config.json"),"utf8"));assert.equal(manifest.id,"taxi");assert.equal(manifest.schemaVersion,1);assert.equal(manifest.hubs.switch,true);assert.equal(manifest.hubs.benny,true);assert.equal(manifest.keyboardNavigation,1);assert.ok(fs.existsSync(path.join(out,manifest.image)));
+const manifest=JSON.parse(fs.readFileSync(path.join(out,"hub.config.json"),"utf8"));assert.equal(manifest.id,"taxi");assert.equal(manifest.schemaVersion,1);assert.equal(manifest.hubs.switch,true);assert.equal(manifest.hubs.benny,false);assert.equal(manifest.keyboardNavigation,1);assert.ok(fs.existsSync(path.join(out,manifest.image)));
 
 for(const name of ['platform','scan-status-badge','choice-scan','scan-manager','voice-manager','graphics-quality','communication-channel','communication-speech','safe-audio'])assert.ok(fs.existsSync(path.join(out,'hub',name+'.js')),'Missing independent hub module '+name);

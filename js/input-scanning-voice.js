@@ -394,7 +394,7 @@ let Scan = (() => {
     i = -1;
     clearTimers();
     render();
-    $("#status").textContent = "Parked. Press Enter to carry on.";
+    $("#status").textContent = "Parked. Press your switch to carry on.";
     $("#status").classList.remove("hide");
     pending = Voice.speak("parked");
   }
@@ -650,7 +650,7 @@ function beginPauseHold(state) {
     if (keyState.enter !== state || !canHoldPause()) return;
     const badge = document.createElement("div");
     badge.setAttribute("role", "status");
-    badge.textContent = "Hold Return to pause…";
+    badge.textContent = acc().auto ? "Hold your switch to pause…" : "Hold the Select switch to pause…";
     const progress = document.createElement("progress");
     progress.max = duration;
     progress.value = Math.min(200, duration / 2);
@@ -743,8 +743,8 @@ function hints() {
     return;
   }
   const h = acc().auto
-    ? "One switch: press Enter to choose the highlighted option."
-    : "Space moves to the next option. Enter chooses it.";
-  $("#barHint").textContent = h + " Hold Return to pause.";
+    ? "One switch: wait for the highlight and press your switch to choose."
+    : "Next switch moves. Select switch chooses.";
+  $("#barHint").textContent = h + (acc().auto ? " Hold your switch to pause." : " Hold the Select switch to pause.");
   $("#menuHint").textContent = h;
 }

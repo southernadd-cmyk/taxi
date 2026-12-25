@@ -19,7 +19,7 @@ function installHubScan() {
     state=next;const back=item===BACK,k=items.indexOf(item);
     buttons.forEach((b,j)=>b.className="opt"+(j===k?" on":"")+(j===k&&next.braked?" braked":""));
     host?.classList.toggle("backstop",back);
-    const status=$("#status");status.classList.toggle("hide",!next.parked);status.textContent="Parked. Press Enter to carry on.";
+    const status=$("#status");status.classList.toggle("hide",!next.parked);status.textContent="Parked. Press your switch to carry on.";
     if(next.parked)status.scrollIntoView?.({block:"nearest"});
     if(k>=0)buttons[k]?.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"});
     if(!quiet&&k>=0&&item!==lastFocus)scanFocus(item);

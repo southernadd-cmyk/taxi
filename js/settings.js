@@ -143,7 +143,7 @@ function settingsItems(back, category) {
         const change = () => {
           toggleAuto(); hints(); Scan.retime(); settingsCategoryMenu(back, category, "auto");
         };
-        if (acc().auto) confirmChoice("Use two switches?", "You will need Space to move and Enter to choose. Cancel if you only use one switch.", "Use two switches", change, () => settingsCategoryMenu(back, category, "auto"));
+        if (acc().auto) confirmChoice("Use two switches?", "You will need one switch to move (Next) and another to choose (Select). Cancel if you only use one switch.", "Use two switches", change, () => settingsCategoryMenu(back, category, "auto"));
         else change();
       },
     },
@@ -171,9 +171,9 @@ function settingsItems(back, category) {
             Voice.speak("Loops before parking " + next);
           }),
         ] : []),
-        it("brake", "Space Brake: " + (a.brake ? "On" : "Off"), () => {
+        it("brake", "Optional scan brake: " + (a.brake ? "On" : "Off"), () => {
           setLocalScanOption("spaceBrake", !a.brake);
-          Voice.speak("Space brake " + (!a.brake ? "on" : "off"));
+          Voice.speak("Optional scan brake " + (!a.brake ? "on" : "off"));
         }),
         it("speechwait", "Wait for Speech: " + (a.wait ? "On" : "Off"), () => {
           setLocalScanOption("waitForSpeech", !a.wait);

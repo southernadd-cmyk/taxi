@@ -53,6 +53,7 @@ function practiceArrive(caught = false) {
     shift.delivered = 1;
     refreshMarkers();
     hideArrows();
+    clearPracticeResultHud();
     sfx("win");
     showMenu("Fare complete!", "You drove, picked up a passenger and delivered them. Practice does not change your money or saved shift.",
       [
@@ -131,7 +132,7 @@ function practicePoliceSetup(distanceStage) {
 }
 function practiceStageLabel() {
   const p=shift?.practice;
-  if(!p) return "DRIVING PRACTICE · "+(shift.onboard.length?"3 / 3":waiting.some(w=>nodeEq([w.x,w.y],car.x,car.y))?"2 / 3":"1 / 3");
+  if(!p) return "DRIVING PRACTICE · "+(shift.delivered?"3 / 3":shift.onboard.length?"3 / 3":waiting.some(w=>nodeEq([w.x,w.y],car.x,car.y))?"2 / 3":"1 / 3");
   return PRACTICE_CHALLENGES[p.kind].name.toUpperCase()+" · "+Math.min(p.stage+1,p.kind==="carpool"?4:p.kind==="stunts"?3:2)+" / "+(p.kind==="carpool"?4:p.kind==="stunts"?3:2);
 }
 function advancedTarget() {
@@ -228,9 +229,15 @@ function advancedArrive(caught) {
   }
   refreshMarkers();practiceJunction();
 }
+// The result menu is the authoritative completion display. Remove the
+// transient pickup/stunt banner and driving HUD before showing it.
+function clearPracticeResultHud() {
+  $("#banner").classList.remove("show");
+  $("#hud").classList.add("hide");
+}
 function finishAdvancedPractice(summary) {
   const p=shift.practice;p.done=true;
-  hideArrows();refreshMarkers();sfx("win");
+  hideArrows();refreshMarkers();clearPracticeResultHud();sfx("win");
   showMenu("Challenge complete!",summary+" No money or saved shift has changed.",[
     {id:"again",label:"🔄 Practise again",say:"Practise again",act:()=>startAdvancedPractice(p.kind)},
     {id:"challenges",label:"More challenges",say:"More challenges",act:advancedPracticeMenu},

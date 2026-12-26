@@ -2,6 +2,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const src=fs.readFileSync(path.join(__dirname,"../js/practice.js"),"utf8");
 function advancedTests(src,assert){
  const a=new Function(src+`
+ const $=()=>({classList:{add(){},remove(){}}});
  const B=8,DX=[0,1,0,-1],DZ=[-1,0,1,0],car={},scene={remove(){}};
  let shift,modeKey="practice",waiting=[],level,cops=[],heat=0,evade=0,turnNo=0,camSnap,menu,spoken,builds=[],caughtDistance=5;
  function makeLevel(){return {segs:{},blocks:Array(64).fill("H")}}

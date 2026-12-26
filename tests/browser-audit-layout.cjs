@@ -118,6 +118,7 @@ async function runLayouts(){
       for(const [width,height] of frameSizes){
         await page.setViewportSize({width,height});await settle();
         await geometry(frame,selector,label+" "+width+"x"+height);
+        console.log("PASS "+label+" "+width+"x"+height);
       }
       await page.setViewportSize({width:1272,height:664});
       await settle();
@@ -125,7 +126,7 @@ async function runLayouts(){
       // must stay wholly visible and clickable; vertical overflow may
       // scroll only when the larger content genuinely needs it.
       for(const kind of ["spacing","size"]){
-        const style=await frame.addStyleTag({content:kind==="spacing"?"*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}":""});
+        const style=await frame.addStyleTag({content:kind==="spacing"?"*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}":"/* doubled computed font sizes below */"});
         const records=await frame.evaluateHandle(kind=>{
           if(kind!=="size")return [];
           const list=[...document.querySelectorAll("body *")].filter(e=>e instanceof HTMLElement&&e.getClientRects().length&&getComputedStyle(e).visibility==="visible"&&[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())).map(e=>({e,prior:e.style.fontSize,priority:e.style.getPropertyPriority("font-size"),size:parseFloat(getComputedStyle(e).fontSize)}));
@@ -146,6 +147,7 @@ async function runLayouts(){
         }
         await records.evaluate(rs=>rs.forEach(({e,prior,priority})=>prior?e.style.setProperty("font-size",prior,priority):e.style.removeProperty("font-size")));
         await records.dispose();await style.evaluate(e=>e.remove());
+        console.log("PASS "+label+" "+kind);
       }
     }
     await go("settings");await go("driving");

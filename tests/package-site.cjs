@@ -10,6 +10,7 @@ fs.mkdirSync(out, { recursive:true });
 for (const name of ["index.html","favicon.svg","js","assets","vendor","CREDITS.md","LICENSE.txt","hub","hub.config.json"]) {
   fs.cpSync(path.join(root,name),path.join(out,name),{recursive:true});
 }
+fs.copyFileSync(path.join(root,"docs","screenshots","driving-chase.png"),path.join(out,"cover.png"));
 fs.writeFileSync(path.join(out,".nojekyll"),"");
 const html = fs.readFileSync(path.join(out,"index.html"),"utf8");
 const local = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)]

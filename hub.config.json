@@ -5,7 +5,7 @@
   "description": "Drive a taxi, collect fares and explore a city at your own pace.",
   "version": "1.0",
   "launchPath": "./",
-  "image": "favicon.svg",
+  "image": "cover.png",
   "standalone": true,
   "hubs": {
     "switch": true,

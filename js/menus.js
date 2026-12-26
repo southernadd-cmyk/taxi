@@ -28,6 +28,8 @@ function showMenu(title, sub, items, speech, keepId) {
   if (globalThis.taxiKeyboardNavigation) updateMovingPause();
   $("#bar").classList.add("hide");
   $("#focus").classList.add("hide");
+  // Do not leave transient driving messages visible under a modal menu.
+  $("#banner").classList.remove("show");
   $("#menuTitle").textContent = title;
   $("#menuSub").textContent = sub;
   hints();

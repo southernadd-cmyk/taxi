@@ -396,6 +396,7 @@ let Scan = (() => {
     render();
     $("#status").textContent = "Parked. Press your switch to carry on.";
     $("#status").classList.remove("hide");
+    $("#status").scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
     pending = Voice.speak("parked");
   }
   function unpark() {
@@ -736,6 +737,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetKeys();
 });
 function hints() {
+  // Move the same status live region to the currently active panel.
+  // The adjacent hint gives up its place while the scanner is parked.
+  const hint = menuOpen() ? $("#menuHint") : $("#barHint");
+  const status = $("#status");
+  if (status.parentNode !== hint.parentNode) hint.before(status);
   if (globalThis.taxiKeyboardNavigation) {
     const h = "Tab / Shift+Tab to move. Enter or Space to choose.";
     $("#barHint").textContent = h;

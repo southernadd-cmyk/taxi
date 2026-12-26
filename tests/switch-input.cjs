@@ -6,7 +6,7 @@ function testScanner(source) {
   function boot(saved={}) {
     let now=0,id=0;const timers=new Map(), handlers={}, els=new Map(), storage=new Map(Object.entries(saved));
     if (!storage.has("switchcity-access")) storage.set("switchcity-access", JSON.stringify({waitForSpeech:false}));
-    const make=()=>{const classes=new Set(["hide"]);return {innerHTML:"",textContent:"",className:"",children:[],classList:{toggle(k,v){if(v??!classes.has(k))classes.add(k);else classes.delete(k)},add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setAttribute(){},addEventListener(name,fn){this[name]=fn},appendChild(child){this.children.push(child)},querySelector(){return null}}};
+    const make=()=>{const classes=new Set(["hide"]);return {innerHTML:"",textContent:"",className:"",children:[],classList:{toggle(k,v){if(v??!classes.has(k))classes.add(k);else classes.delete(k)},add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setAttribute(){},addEventListener(name,fn){this[name]=fn},appendChild(child){this.children.push(child)},querySelector(){return null},scrollIntoView(){}}};
     const $=s=>{if(!els.has(s))els.set(s,make());return els.get(s)};
     const add=(name,fn)=>(handlers[name]??=[]).push(fn);
     const timer=(fn,ms,repeat=false)=>{timers.set(++id,{fn,at:now+ms,repeat:repeat?ms:0});return id};

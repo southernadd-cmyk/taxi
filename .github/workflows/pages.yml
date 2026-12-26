@@ -52,6 +52,7 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           node tests/browser-release.cjs
           node tests/browser-keyboard.cjs
+          node tests/browser-audit-layout.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

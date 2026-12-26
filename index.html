@@ -777,6 +777,71 @@
         #menuList { gap: 5px; padding: 4px; }
         #menuList .opt { min-height: max(64px, calc(48px * var(--s))); font-size: calc(14px * var(--s)); padding: 3px 5px; }
       }
+      /* Compact, stable choices for short Hub frames.  Keep buttons in DOM
+         and scan order; allow scrolling only when the available space cannot
+         contain the enlarged text or unusually long choice lists. */
+      #bar {
+        max-height: 72vh;
+        max-height: 72dvh;
+        overflow-x: hidden;
+        scroll-padding: 8px;
+      }
+      #opts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #opts .opt {
+        display: block;
+        text-align: center;
+        min-height: max(64px, calc(74px * var(--s)));
+        font-size: calc(24px * var(--s));
+        line-height: 1.2;
+        padding: 8px 10px;
+      }
+      #opts .opt .ar { margin-inline-end: .2em; }
+      #opts .opt .tag { margin-inline-start: .3em; display: inline-block; }
+      #menu { scroll-padding: 8px; }
+      #menuList { flex: none; }
+      #menuList .opt { display: block; }
+      /* A parked scanner must not conceal the buttons it is announcing.
+         Put its live region in the hint slot, not over the first row. */
+      #status {
+        position: static;
+        transform: none;
+        width: fit-content;
+        max-width: 100%;
+        margin: 4px auto;
+        border: 2px solid currentColor;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: calc(18px * var(--s));
+        line-height: 1.2;
+        flex: none;
+      }
+      #menu:has(#status:not(.hide)) #menuHint,
+      #bar:has(#status:not(.hide)) #barHint { display: none; }
+      @media (max-width: 999px), (max-height: 600px) {
+        #bar { padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+        #opts { gap: 6px; }
+        #opts .opt { font-size: calc(18px * var(--s)); min-height: 64px; padding: 6px 8px; }
+        #status { font-size: calc(14px * var(--s)); margin: 2px auto; padding: 2px 6px; }
+      }
+      @media (min-width: 600px) and (max-height: 360px) {
+        #status { font-size: calc(12px * var(--s)); margin: 0 auto; }
+        #menuList:has(>button:nth-child(13)):not(:has(>button:nth-child(16))) {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 599px) {
+        #opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #menuList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #menuList .opt { font-size: calc(18px * var(--s)); line-height: 1.2; text-align: center; padding: 6px; }
+      }
+      @media (max-width: 359px) {
+        #opts .opt { padding: 6px 4px; }
+        #menuTitle { overflow-wrap: anywhere; }
+      }
     </style>
   </head>
   <body>
@@ -841,7 +906,7 @@
       }
     </script>
     <script src="js/profile-storage.js?v=profile-saves-1"></script>
-    <script src="js/input-scanning-voice.js?v=keyboard-mode-1"></script>
+    <script src="js/input-scanning-voice.js?v=layout-audit-1"></script>
     <script src="js/hub-scan.js?v=keyboard-mode-1"></script>
     <script src="js/sound.js?v=audio-lifecycle-1"></script>
     <script src="js/models.js"></script>
@@ -852,10 +917,10 @@
     <script src="js/hub-achievements.js"></script>
     <script src="js/turns-carpool-police.js?v=give-way-1"></script>
     <script src="js/traffic.js?v=give-way-1"></script>
-    <script src="js/menus.js?v=keyboard-mode-1"></script>
+    <script src="js/menus.js?v=layout-audit-1"></script>
     <script src="js/settings.js?v=keyboard-mode-1"></script>
     <script src="js/shift.js?v=keyboard-mode-1"></script>
-    <script src="js/practice.js?v=communication-help-1"></script>
+    <script src="js/practice.js?v=practice-result-2"></script>
     <script src="js/city-editor-and-camera.js?v=keyboard-mode-1"></script>
   </body>
 </html>

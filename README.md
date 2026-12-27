@@ -144,3 +144,7 @@ Profile-aware hub launches keep each player's ride, cash, career earnings, paint
 ### Hub native keyboard mode (WCAG-01c)
 
 When launched by the same-origin Switch Game Hub with its explicit keyboard-mode session flag, the game uses ordinary Tab / Shift+Tab navigation and Enter / Space button activation instead of scanning. Driving waits for a choice; the moving Pause button can be reached directly. Settings and saved switch preferences are unchanged. Standalone and Benny-hosted switch controls retain their existing behaviour. The Hub capability will be advertised after receiver verification; this is not a WCAG or AGI conformance claim.
+
+## Licence
+
+The [MIT licence](LICENSE) covers this game's own source code only. The 3D models (CC BY 4.0) and other third-party work keep their own licences: see [CREDITS.md](CREDITS.md).

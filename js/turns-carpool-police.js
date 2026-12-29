@@ -720,7 +720,7 @@ function matchingJunctionFocus(items, focus) {
   const item = items.find(it => it.id === focus.id && !it.disabled && !it.hidden);
   return item && (item.say || item.label || "") === focus.say ? item.id : null;
 }
-function openJunction(speech, restoreFocus = null) {
+function openJunction(speech, restoreFocus = null, firstShiftStop = false) {
   const practice = modeKey === 'practice';
   car.moving = false;
   clearTimeout(autoT);
@@ -819,13 +819,22 @@ function openJunction(speech, restoreFocus = null) {
     );
   buildRoute();
   updateHud();
+  // In manual mode a blank stop ignores Select. Only seed the very first
+  // choice; later junctions, saved focus, parking and timed driving own theirs.
+  let focusId = matchingJunctionFocus(items, restoreFocus);
+  if (firstShiftStop && !restoreFocus && !acc().auto && !globalThis.taxiKeyboardNavigation &&
+      !(game.nav === 0 && game.wait)) {
+    const first = items.find(it => it.id.startsWith("pick")) ||
+      items.find(it => it.d != null && !it.danger) || items.find(it => it.d != null);
+    focusId = first?.id ?? null;
+  }
   showBar(
     items,
     (
       (speech || (game.guide ? guidance() : "")) +
       (shut.length ? " Road closed " + shut.join(" and ") + "." : "")
     ).trim() || null,
-    "", matchingJunctionFocus(items, restoreFocus), true,
+    "", focusId, true,
   );
   if (!practice && game.nav === 0 && game.wait && !acc().auto && g >= 0 && !danger(g) && !globalThis.taxiKeyboardNavigation)
     autoT = setTimeout(() => {
@@ -1863,7 +1872,13 @@ function loop(now) {
     setLights(loop.tl);
   }
   updateCamera(dt, now);
-  renderFrame();
-  drawMini();
+  // Keep simulation, input and audio at their normal cadence. While the
+  // player is waiting to choose, avoid submitting the city on every refresh.
+  const idle = mode === "play" && !car.moving && !globalThis.taxiKeyboardNavigation;
+  if (!idle || loop.lastPaint == null || now - loop.lastPaint >= 1000 / 24) {
+    loop.lastPaint = now;
+    renderFrame();
+    drawMini();
+  }
   requestAnimationFrame(loop);
 }

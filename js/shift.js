@@ -228,12 +228,13 @@ function start(k, levelId, lvObj) {
   saveGame();
   if (shift) {
     banner(daily ? "Daily challenge" : "Shift start", game.diff === 0 ? "Drive at your own pace" : "Three strikes and you are out");
+    // Wait for Speech holds the first highlight until this prompt finishes.
+    // Keep the fuller rules in Help, not between Start and the first move.
     openJunction(
-      (daily ? "Daily challenge. Everyone gets the same city and fares today. " : "Your shift starts now. ") +
-        (game.diff === 0
-          ? "Relaxed shift. Your cab has three seats. Fuel and passenger patience are unlimited. There are no police patrols or rival taxis. Optional police chases can still occur when enabled. Being caught costs money and fares, but never ends a relaxed shift. There is no strike limit. "
-          : "Your cab has three seats. Collect passengers, drop them off before they lose patience, and keep away from the police. Three strikes or an empty fuel tank ends the shift. ") +
-        guidance(),
+      (daily ? "Daily challenge. " : "Shift start. ") +
+        (game.diff === 0 ? "Relaxed. No time limit. " : "Watch fuel and strikes. ") +
+        (guidance() || "Choose a direction to find a fare."),
+      null, true,
     );
   } else {
     banner(testing ? "Test drive" : "Cruise", "Drive anywhere");

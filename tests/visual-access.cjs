@@ -255,7 +255,11 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  const gitBlob=b=>crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");
  const vendors={"build/three.min.js":"b14f47c0908bab15e890b468d53bb07db0be3a18","examples/js/loaders/GLTFLoader.js":"cfa518ede1b0893f1da14347d78fcd19355f3686","examples/js/shaders/CopyShader.js":"2e89bee22f1dacae0ff72c2dee9edf31e6157de0","examples/js/shaders/LuminosityHighPassShader.js":"a5eab35a5bbf972776b92b45b84e487ab48b9548","examples/js/shaders/FXAAShader.js":"2a45631c727c28e03d1885e755e96e2b6a9992ae","examples/js/postprocessing/EffectComposer.js":"e7054cad6305b1711f80ec33e7ea3e8dbfe59449","examples/js/postprocessing/RenderPass.js":"b212e77958e3eed8d437f8246e676bbd03d5b0c0","examples/js/postprocessing/ShaderPass.js":"9c508b36ee8f4f96f6a5fbbd4c08d945e721e088","examples/js/postprocessing/UnrealBloomPass.js":"66316b38207c6d22d924684cbe2e9e7d23e62a0b","examples/js/postprocessing/OutlinePass.js":"088b40fb592557f264138af65aa10928934c6255"};
  const localScripts=[...h.matchAll(/^\s*<script\s+src="([^"]+)"/gm)].map(m=>m[1].split("?")[0]);
- const localLinks=[...h.matchAll(/<link\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
+ const links=[...h.matchAll(/<link\b[^>]*href="([^"]+)"/g)];
+ // The canonical URL is descriptive metadata, not an offline runtime dependency.
+ const canonicalLinks=links.filter(m=>/\brel="canonical"/.test(m[0])).map(m=>m[1]);
+ assert(canonicalLinks.length===1&&canonicalLinks[0]==="https://southernadd-cmyk.github.io/taxi/","canonical launch URL is absolute and correct");
+ const localLinks=links.filter(m=>!/\brel="canonical"/.test(m[0])).map(m=>m[1]);
  assert([...localScripts,...localLinks].every(p=>!/^([a-z]+:|\/\/)/i.test(p)&&fs.existsSync(path.resolve(root,p))),"all static scripts, styles and icon are bundled locally");
  assert(localScripts.filter(p=>p.startsWith("vendor/three-r128/")).length===Object.keys(vendors).length,"all ten pinned engine scripts loaded");
  for(const [file,sha] of Object.entries(vendors)){

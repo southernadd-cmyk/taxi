@@ -17,6 +17,7 @@ async function testSpeech(source) {
  await advance(400);assert(Scan.index===0,"label speech holds selection");utterance.onend();await advance(1999);assert(Scan.index===0,"full interval after label");await advance(1);assert(Scan.index===1,"next label after interval");
  Scan.enterDown();Scan.enterUp();assert(picked===1,"selection allowed during speech");Scan.close();
  const p=Voice.speak("An old label");const q=Voice.speak("New label");assert(await p==="cancelled","old label resolves on cancellation");utterance.onerror();assert(await q==="error","speech error resolves");
+ Scan.open(items,$("host"),"Shift start.","a",true);await flush();assert(Scan.index===0&&utterance.text==="Shift start. First choice","shift welcome is read before the highlighted choice");Scan.close();
  started=false;const failed=Voice.speak("Native startup fails");await advance(1000);assert(await failed==="error","native startup failure bounded");
  started=true;const timeout=Voice.speak("x".repeat(300));await advance(10000);assert(await timeout==="timeout","long speech bounded");
  const disabled=Voice.speak("Speak then disable");Voice.toggle();assert(await disabled==="disabled","disabling speech clears wait");assert(await Voice.speak("Muted")==="disabled","muted speech resolves immediately");

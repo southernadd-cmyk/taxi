@@ -144,6 +144,8 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  function lum(hex){return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0)}
  const contrast=(x,y)=>(Math.max(lum(x),lum(y))+.05)/(Math.min(lum(x),lum(y))+.05);
  assert(contrast("ffffff","34265d")>=7&&contrast("211532","ffdb55")>=7,"selected and unselected label contrast exceeds 7:1");
+ const badge=/\.chip\.lv \{\s*background: #([0-9a-f]{6});/.exec(h);
+ assert(badge&&contrast("ffffff",badge[1])>=4.5,"level badge text contrast is at least 4.5:1");
  // Graphics quality integration: exercise the real renderer/quality helpers.
  const graphicsSource=city.slice(city.indexOf("let renderer;"),city.indexOf("const scene = new THREE.Scene();"));
  const graphicsHarness=new Function("hub",`const window=hub?{NarbeGraphics:{openGame(id,options){if(id!=="switchcab"||options.highRatio!==2)throw Error("bad game id");return hub}}}:{};

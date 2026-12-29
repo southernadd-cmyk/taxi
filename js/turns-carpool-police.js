@@ -649,13 +649,31 @@ function danger(d) {
 // still a normal turn; recheck the route and all conditions after every block.
 function quickRouteAllowed() {
   return mode === "play" && modeKey === "shift" && !!shift && game.nav === 0 &&
-    !testing && !nitroArmed && !heat && !cops.length && !rival &&
-    !pendingDares.length && !shift.onboard.some(p => p.getaway || p.dare || urgency(p) <= 1) &&
+    !testing && !nitroArmed && heat < 3 && !cops.some(c => c.chasing) &&
+    !pendingDares.length && !shift.onboard.some(p =>
+      p.getaway || (p.dare && !(p.dare.have >= p.dare.need)) || urgency(p) <= 1) &&
     (shift.fuel == null || shift.fuel > 10);
 }
 function quickRouteStop(x, y) {
   return waiting.some(w => w.x === x && w.y === y) ||
     shift.onboard.some(p => nodeEq(p.dest, x, y));
+}
+// A patrol or rival elsewhere in the city does not need a stop at every
+// junction. Bound their future motion to one block per turn; stop before
+// getting into patrol spotting range or entering the rival's warning range.
+// Manhattan distance is a lower bound even when streets are closed.
+function quickRouteThreat(x, y, steps) {
+  const distance = (actor, tx, ty) => Math.abs(actor.x - tx) + Math.abs(actor.y - ty);
+  if (cops.some(c => !Number.isFinite(c.x) || !Number.isFinite(c.y) ||
+      distance(c, x, y) <= (SPOT[game.cops] ?? 3) + steps)) return true;
+  if (!rival) return false;
+  // The rival retains its target until it is gone, but a missing target can
+  // be assigned during the next turn; require manual play when uncertain.
+  if (!Number.isFinite(rival.x) || !Number.isFinite(rival.y)) return true;
+  if (!rival.target || !waiting.includes(rival.target)) return waiting.length > 0;
+  if (distance(rival, rival.target.x, rival.target.y) <= 3 + steps) return true;
+  // Do not skip a possible theft of a different waiting passenger either.
+  return waiting.some(w => distance(rival, w.x, w.y) <= steps);
 }
 function quickRouteLength(d, destination, limit = 3) {
   if (!quickRouteAllowed() || !destination || !Number.isInteger(d) || d < 0 || d > 3 ||
@@ -665,9 +683,11 @@ function quickRouteLength(d, destination, limit = 3) {
     if (routeDir(x, y, destination[0], destination[1], facing) !== d || !canGo(x, y, d)) break;
     if (shift.fuel != null && shift.fuel - i <= 10) break;
     const gd = goodies[edgeKey(x, y, d)];
-    // Even used goodies may respawn during the run; leave these decisions manual.
-    if (gd) break;
+    // Active goodies are decisions, as are any that could respawn before
+    // the next block; leave them manual rather than skipping their reward.
+    if (gd && (!gd.used || !(gd.cool > i + 1))) break;
     const nx = x + DX[d], ny = y + DZ[d];
+    if (quickRouteThreat(x, y, i) || quickRouteThreat(nx, ny, i + 1)) break;
     if (shift.onboard.some(p => p.patience != null && p.patience - i - 1 - moves(nx, ny, p.dest[0], p.dest[1]) <= 1)) break;
     count++; x = nx; y = ny; facing = d;
     if (quickRouteStop(x, y) || nodeEq(destination, x, y)) break;

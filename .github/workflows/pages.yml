@@ -53,6 +53,7 @@ jobs:
           node tests/browser-release.cjs
           node tests/browser-keyboard.cjs
           node tests/browser-audit-layout.cjs
+          node tests/browser-quick-route.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

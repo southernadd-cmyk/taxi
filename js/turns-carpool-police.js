@@ -909,6 +909,8 @@ function refreshOptions(keep) {
   Scan.setItems(Scan.items, keep);
 }
 function drive(d, quick = null) {
+  // Do not include time spent choosing in the first driving frame.
+  lt = performance.now();
   junctionScanActive = false;
   clearTimeout(autoT);
   const segs = nitroArmed && canGo(car.x + DX[d], car.y + DZ[d], d) ? 2 : 1;
@@ -1748,15 +1750,19 @@ function drawMini() {
 
 /* ---------- render loop ---------- */
 let lt = performance.now();
+document.addEventListener("visibilitychange", () => { lt = performance.now(); });
 function loop(now) {
-  const dt = Math.min(0.05, (now - lt) / 1000);
+  // Keep camera/particles capped, but don't discard driving time on slow GPUs.
+  const elapsed = Math.max(0, (now - lt) / 1000);
+  const dt = Math.min(0.05, elapsed);
   lt = now;
   updateMovingPause();
   let siren = 0,
     rate = 0;
   if (mode === "play") {
-    if (car.moving && !menuOpen()) {
-      const sp = SPEEDS[game.speed] * dt * (turn && turn.nitro ? 1.9 : 1);
+    if (car.moving && !menuOpen() && !document.hidden) {
+      // Discard excess at the junction. A slow frame cannot spend another turn.
+      const sp = Math.min(1 - car.p, SPEEDS[game.speed] * elapsed * (turn && turn.nitro ? 1.9 : 1));
       car.p = Math.min(1, car.p + sp);
       rate = (turn && turn.nitro) || jump ? 1 : 0.6;
       stepTraffic(RM ? 0 : sp * 0.8, sp); // still gives way when reduced motion parks traffic

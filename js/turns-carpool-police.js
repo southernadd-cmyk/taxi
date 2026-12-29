@@ -834,7 +834,7 @@ function openJunction(speech, restoreFocus = null, firstShiftStop = false) {
       (speech || (game.guide ? guidance() : "")) +
       (shut.length ? " Road closed " + shut.join(" and ") + "." : "")
     ).trim() || null,
-    "", focusId, true,
+    "", focusId, true, firstShiftStop,
   );
   if (!practice && game.nav === 0 && game.wait && !acc().auto && g >= 0 && !danger(g) && !globalThis.taxiKeyboardNavigation)
     autoT = setTimeout(() => {

@@ -19,7 +19,7 @@ async function hubTests(input,bridge,manager,choice){
  scan.enterDown();scan.open(items,$("host"),"New");scan.enterUp();assert(picks.join()==="a","stale release ignored");
  M.updateSettings({autoScan:false});scan.spaceDown();scan.spaceUp();assert(scan.index===0,"step Space advances");scan.enterDown();scan.enterUp();assert(picks.join()==="a,a","manual selection");
  scan.enterGroup(items,$("host"),()=>picks.push("back"),"b");assert(scan.index===1,"restore group item");scan.spaceDown();scan.spaceUp();assert(scan.index===-1&&spoken.at(-1)==="Back","group Back stop");scan.enterDown();scan.enterUp();assert(picks.at(-1)==="back","group Back works");
- scan.open(items,$("host"),null,"b");assert(scan.index===1,"restore root");M.updateSettings({autoScan:true,waitForSpeech:false,parking:"chosen"});scan.open(items,$("host"),null);scan.enterDown();scan.enterUp();assert(scan.index===-1,"park chosen blank");await advance(6000);assert(scan.index===-1,"parking stops");scan.enterDown();scan.enterUp();assert(scan.index===0&&picks.at(-1)==="back","resume not select");
+ scan.open(items,$("host"),"Shift start.","b",true);assert(scan.index===1&&spoken.at(-1)==="Shift start. b","shift welcome is read before the highlighted choice");scan.open(items,$("host"),null,"b");assert(scan.index===1,"restore root");M.updateSettings({autoScan:true,waitForSpeech:false,parking:"chosen"});scan.open(items,$("host"),null);scan.enterDown();scan.enterUp();assert(scan.index===-1,"park chosen blank");await advance(6000);assert(scan.index===-1,"parking stops");scan.enterDown();scan.enterUp();assert(scan.index===0&&picks.at(-1)==="back","resume not select");
  scan.close();assert(!scan.isActive(),"close releases ownership");
  return n;
 }

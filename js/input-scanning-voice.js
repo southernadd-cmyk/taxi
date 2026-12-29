@@ -461,13 +461,19 @@ let Scan = (() => {
     },
     isActive,
     // a fresh root menu or junction: starts on the silent blank step with a full interval
-    open(list, el, titleSpeech, keepId) {
+    // titleFirst: the title is read before the focused choice's label, not replaced by it
+    open(list, el, titleSpeech, keepId, titleFirst = false) {
       reset(list, el);
       group = null;
       i = keepId == null ? -1 : items.findIndex(x => x.id === keepId);
       render();
-      pending = titleSpeech ? Voice.speak(titleSpeech) : null;
-      if (i >= 0) { scanFocus(items[i]); announce(); }
+      if (i >= 0 && titleSpeech && titleFirst) {
+        scanFocus(items[i]);
+        pending = Voice.speak(titleSpeech + " " + (items[i].say || items[i].label));
+      } else {
+        pending = titleSpeech ? Voice.speak(titleSpeech) : null;
+        if (i >= 0) { scanFocus(items[i]); announce(); }
+      }
       if (keepId == null && el === $("#menuList") && acc().auto && acc().parking !== "off") park();
       else schedule();
     },

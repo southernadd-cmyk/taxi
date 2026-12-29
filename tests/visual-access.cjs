@@ -182,7 +182,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  fh.recordJunctionFocus(dir);fh.saveGame();assert(fh.focus()===null&&fh.savedGame().scanCheckpoint!==first.scanCheckpoint,"new checkpoint resets previous highlight");
  fh.restoreJunctionFocus(first);assert(fh.focus()===null,"old checkpoint cannot restore unrelated focus");
  fh.restoreJunctionFocus({});assert(fh.focus()===null,"legacy saves start blank");
- assert(cam.includes("recordJunctionFocus(it)")&&turns.includes("matchingJunctionFocus(items, restoreFocus)")&&fs.readFileSync(path.join(__dirname,"../js/menus.js"),"utf8").includes('Scan.open(items, $("#opts"), speech, keepId)')&&fs.readFileSync(path.join(__dirname,"../js/hub-scan.js"),"utf8").includes("restoreId:keep??null"),"both scanner paths use stable restore IDs");
+ assert(cam.includes("recordJunctionFocus(it)")&&turns.includes("matchingJunctionFocus(items, restoreFocus)")&&fs.readFileSync(path.join(__dirname,"../js/menus.js"),"utf8").includes('Scan.open(items, $("#opts"), speech, keepId, titleFirst)')&&fs.readFileSync(path.join(__dirname,"../js/hub-scan.js"),"utf8").includes("restoreId:keep??null"),"both scanner paths use stable restore IDs");
  // Automatic gameplay feedback is batched and drained once, not delayed over later scan choices.
  const outcomeSource=turns.slice(turns.indexOf("let automaticSpeech"),turns.indexOf("function takeTips()"));
  const collectSource=turns.slice(turns.indexOf("function collect("),turns.indexOf("function endShift("));

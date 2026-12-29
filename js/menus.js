@@ -56,7 +56,7 @@ function startNewShift(k, levelId, back, difficulty = null) {
 function hideMenu() {
   $("#menu").classList.add("hide");
 }
-function showBar(items, speech, detail = "", keepId = null, isJunction = false) {
+function showBar(items, speech, detail = "", keepId = null, isJunction = false, titleFirst = false) {
   junctionScanActive = isJunction;
   const prompt = $("#choicePrompt");
   if (prompt) {
@@ -65,7 +65,7 @@ function showBar(items, speech, detail = "", keepId = null, isJunction = false) 
   }
   $("#bar").classList.remove("hide");
   hints();
-  Scan.open(items, $("#opts"), speech, keepId);
+  Scan.open(items, $("#opts"), speech, keepId, titleFirst);
   resize();
 }
 function exitGame() {

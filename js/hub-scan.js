@@ -69,9 +69,10 @@ function installHubScan() {
     get index(){return state.index>=0&&state.index<items.length?state.index:-1},
     get items(){return items},get braked(){return !!state.braked},
     isActive:()=>items.length>0,
-    open(list,el,title,keep){
+    open(list,el,title,keep,titleFirst=false){
       prepare(list,el,null);controller.open(items,{restoreId:keep??null});
-      quiet=false;controller.announceCurrent(keep&&items.some(x=>x.id===keep)?undefined:title||null);
+      const kept=keep&&items.find(x=>x.id===keep);
+      quiet=false;controller.announceCurrent(!kept?title||null:title&&titleFirst?title+" "+(kept.say||kept.label):undefined);
     },
     enterGroup(list,el,back,keep,speech){
       prepare(list,el,back);controller.open([parent],{restoreId:parent.id});

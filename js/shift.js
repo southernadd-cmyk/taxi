@@ -232,7 +232,7 @@ function start(k, levelId, lvObj) {
     // Keep the fuller rules in Help, not between Start and the first move.
     openJunction(
       (daily ? "Daily challenge. " : "Shift start. ") +
-        (game.diff === 0 ? "Relaxed. No time limit. " : "Watch fuel and strikes. ") +
+        (game.diff === 0 ? "Relaxed. Fuel and passenger patience are unlimited. " : "Watch fuel and strikes. ") +
         (guidance() || "Choose a direction to find a fare."),
       null, true,
     );

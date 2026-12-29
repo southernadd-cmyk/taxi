@@ -206,8 +206,8 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  // Animation-only speed: preserve the original three rates and default.
  const speeds=JSON.parse(city.match(/const SPEEDS = (\[[^\]]+\])/)[1]);
  assert(JSON.stringify(speeds.slice(0,3))===JSON.stringify([0.28,0.42,0.6])&&speeds[3]===0.85&&input.includes("speed: 1"),"existing animation speeds and default unchanged");
- const stepSource=turns.slice(turns.indexOf("const sp = SPEEDS[game.speed]"),turns.indexOf("if (cops.length) {",turns.indexOf("const sp = SPEEDS[game.speed]")));
- const advance=new Function("SPEEDS","speed","nitro",`const game={speed},dt=.05,turn={nitro,segs:nitro?2:1,seg:0},car={p:0,x:0,y:0,d:1},RM=true,npcs=[],cops=[],rival=null,DX=[0,1,0,-1],DZ=[-1,0,1,0];let jump=null,rate=0,arrivals=0,events=0,frames=0;
+ const stepSource=turns.slice(turns.indexOf("const sp = Math.min(1 - car.p, SPEEDS[game.speed]"),turns.indexOf("if (cops.length) {",turns.indexOf("const sp = Math.min(1 - car.p, SPEEDS[game.speed]")));
+ const advance=new Function("SPEEDS","speed","nitro","elapsed=.05",`const game={speed},turn={nitro,segs:nitro?2:1,seg:0},car={p:0,x:0,y:0,d:1},RM=true,npcs=[],cops=[],rival=null,DX=[0,1,0,-1],DZ=[-1,0,1,0];let jump=null,rate=0,arrivals=0,events=0,frames=0;
  function segmentEvents(){if(car.p>1)throw Error("overshoot");events++}
  function reachNode(){arrivals++}
  function stepTraffic(){}
@@ -218,6 +218,9 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
    assert(results.every(r=>r.arrivals===1&&r.x===1&&r.events===r.frames),"each animation speed resolves exactly one block with segment events");
    assert(results.every((r,i)=>!i||r.frames<results[i-1].frames),"faster options reduce animation frames");
  }
+ assert(advance(speeds,1,false,.2).frames===12,"5 fps: default drive ends in 2.4 seconds");
+ assert(advance(speeds,1,false,12).x===1,"a long frame must stop at the next junction");
+ assert(!city.includes("🛹")&&city.includes('icon: "Ramp"'),"ramp is labelled without a skateboard");
  // GPS directions keep their relative ordering unless the player chooses Full.
  const junctionSource=turns.slice(turns.indexOf("function openJunction("),turns.indexOf("function nitroItem("));
  const gpsHarness=new Function("nav","modeKey",`const game={nav,guide:1,wait:5000},car={x:2,y:2,d:0,moving:false},shift=null,DX=[0,1,0,-1],DZ=[-1,0,1,0],NODE=16,COMPASS=["north","east","south","west"],REL=["straight on","right","turn around","left"],DIRWORD=Object.fromEntries(REL.map(x=>[x,[x,x,x,x]]));

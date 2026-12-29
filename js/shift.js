@@ -70,6 +70,7 @@ function gameStatusDetail(back,id) {
 // Resume that turn, rather than opening a junction or resetting movement.
 function continueDrive() {
   if (car.moving) {
+    lt = performance.now(); // paused time is not driving time
     Scan.close();
     hideMenu();
     resize();

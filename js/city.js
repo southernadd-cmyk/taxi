@@ -156,7 +156,7 @@ const BLOCKS = {
 };
 const GOODIES = {
   coins: { name: "Coins", icon: "🪙" },
-  ramp: { name: "Stunt ramp", icon: "🛹" },
+  ramp: { name: "Stunt ramp", icon: "Ramp" },
   boxes: { name: "Crates", icon: "📦" },
   cones: { name: "Cones", icon: "🚧" },
 };

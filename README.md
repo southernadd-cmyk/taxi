@@ -2,11 +2,11 @@
 
 **A free, switch-accessible 3D taxi game. Drive at your own pace.**
 
-[Play Switch Cab](https://southernadd-cmyk.github.io/taxi/) · [Report a problem or suggest an improvement](https://github.com/southernadd-cmyk/taxi/issues)
+[Play Switch Cab](https://southernadd-cmyk.github.io/taxi/) · [Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Hub accessibility guide](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md) · [Report a problem or suggest an improvement](https://github.com/southernadd-cmyk/taxi/issues)
 
 Switch Cab is a browser-based driving game designed for people who use one or two accessibility switches. Pick up passengers, plan routes, earn fares, dodge the police and explore a colourful city. There are no real-time driving deadlines: the world advances when you choose to move.
 
-Version 1.0 is the first feature-complete edition. The December 2026 accessibility update builds on player feedback, with physical-switch playtesting, improved navigation and difficulty options, and stronger release checks.
+Version 1.0 is available directly and through the Switch Game Hub. The game remains in development. The December 2026 accessibility update builds on player feedback, with physical-switch playtesting, improved navigation and difficulty options, and stronger release checks.
 
 **Physical switch playthrough completed** (developer-confirmed). Automated browser testing also verifies standalone switch navigation and integration with Benny’s shared Hub modules. See [Accessibility testing](#accessibility-testing) for the scope of verification.
 
@@ -36,20 +36,20 @@ Both views use the same driving rules, choices, scoring and challenges. The defa
 
 | Input mode | Move between choices | Select |
 | --- | --- | --- |
-| One switch (automatic scanning) | Choices highlight automatically | Enter |
-| Two switches (manual scanning) | Space | Enter |
+| One switch (automatic scanning) | Wait for the highlight | Press your switch to choose |
+| Two switches (manual scanning) | Next switch | Select switch |
 | Mouse or touch | — | Click or tap a choice |
 
-During driving, hold Return to open Pause; the usual scannable Pause option at junctions remains available. A visible Pause button is also available during movement. Continue resumes the same drive without spending another turn.
+During driving, you can hold your switch in one-switch mode or the Select switch in two-switch mode to open Pause; the usual scannable Pause option at junctions remains available. Holding is not required. A visible Pause button is also available during movement. Continue resumes the same drive without spending another turn.
 
-The game accepts switches configured to send Space and Enter. Choose **Learn to drive** to practise a passenger pickup and drop-off with no police, fuel costs or penalties. Then start a shift, take on a challenge or cruise freely.
+For technical setup, the default keyboard-emulating switch mappings are Space and Enter; use the Hub's calibration screens for supported custom mappings. Choose **Learn to drive** to practise a passenger pickup and drop-off with no police, fuel costs or penalties. Then start a shift, take on a challenge or cruise freely.
 
 At a junction, choose a direction or follow the GPS. Each move advances the other cars, passenger patience and fuel by a turn. There is no need to steer continuously or react quickly. In one-switch mode the car waits for the player at junctions.
 
 ## What you can do
 
 - **Taxi shift:** pick up and deliver passengers, manage fuel, passenger patience and three seats, earn fares and progress through increasingly busy cities.
-- **Relaxed shift:** start directly from the main menu with unlimited fuel and passenger patience, no ambient police patrols and no rival cab. Optional triggered police chases can be disabled separately.
+- **Relaxed shift:** start directly from the main menu with unlimited fuel and passenger patience, no ambient police patrols, no rival cab and no strike limit. Optional triggered police chases can be disabled separately.
 - **Cruise:** explore at your own pace, collect coins and discover stunt opportunities.
 - **Daily challenge:** play a shared daily city and fare challenge and improve your personal record.
 - **Practice:** learn the basics, then practise carpooling, stunts and police evasion separately.
@@ -77,7 +77,7 @@ Accessibility is an ongoing commitment, not a claim of formal certification. Fee
 
 The Pause menu includes **I Need Help**, an intentional request for a helper, separate from **Hear instructions**. The help message is spoken even when ordinary scanning speech is muted, using the Hub communication speaker when enabled. Standalone uses the device voice. Automatic scanning waits for the message (with a bounded recovery timeout).
 
-Standalone switch controls include 50/100/200/300 ms input sensitivity (a cooldown, not a minimum hold), scan intervals of 1–5 seconds, parking, loops, Space brake and speech waiting. Auto Scan remains enabled by default in standalone to preserve the game's existing one-switch onboarding. Advanced scan options only appear when relevant; their saved values are retained when Auto Scan is off. In Benny's Hub, sensitivity and advanced scan preferences are configured centrally in Hub Settings; in-game Auto Scan and Scan Speed use the shared manager.
+Standalone switch controls include 50/100/200/300 ms input sensitivity (a cooldown, not a minimum hold), scan intervals of 1–5 seconds, parking, loops, optional pause switch and speech waiting. Auto Scan remains enabled by default in standalone to preserve the game's existing one-switch onboarding. Advanced scan options only appear when relevant; their saved values are retained when Auto Scan is off. In Benny's Hub, sensitivity and advanced scan preferences are configured centrally in Hub Settings; in-game Auto Scan and Scan Speed use the shared manager.
 
 When Exit Game is selected inside the Hub, Switch Cab sends the documented fixed `focusBackButton` message to its parent, after stopping local scanning and audio. Standalone offers a switch-accessible Back to Main Menu choice. Exiting during an animated drive retains the last completed junction rather than saving a partial turn.
 
@@ -104,7 +104,7 @@ The December 2026 update has been checked against the [Benny’s Hub accessibili
 
 The browser results are recorded in [CI run #89](https://github.com/southernadd-cmyk/taxi/actions/runs/48830044641), associated with [PR #37](https://github.com/southernadd-cmyk/taxi/pull/37). The Hub test uses a pinned upstream revision and a test host, not an installation in the public Hub catalog.
 
-Physical switch playtesting and automated keyboard-emulation tests are complementary. The physical test is developer-reported; specific hardware models and a detailed session log are not recorded here. Audible speech on every target device, iOS Switch Control, Electron and a complete playthrough inside the public Hub remain unverified. These results do not constitute formal accessibility certification or approval by Benny’s Hub.
+Physical switch playtesting and automated keyboard-emulation tests are complementary. The Hub accessibility guide also records maintainer-reported checks of the then-current listed games with one and two physical switches on 23 December 2026, not an acceptance test of later releases. The physical test is developer-reported; specific hardware models and a detailed session log are not recorded here. Audible speech on every target device, iOS Switch Control, Electron and a complete playthrough inside the public Hub remain unverified. These results do not constitute formal accessibility certification or approval by Benny’s Hub.
 
 ## Benny’s Hub integration
 
@@ -116,7 +116,7 @@ For Hub deployment, copy the game directory into `bennyshub/apps/games/SWITCHCAB
 
 ## Independent Switch Game Hub
 
-The published game includes `hub.config.json` declaring compatibility with both hubs. When embedded by the same-origin [Switch Game Hub](https://southernadd-cmyk.github.io/switch/), it loads bundled MIT-licensed Narbe shared modules from `hub/` (copied from the Pipes integration; licence retained). The existing Benny-hosted path continues to load Benny's shared modules; standalone keeps local controls. The independent hub's scan and speech protocol uses the existing Narbe message names. The manifest flags declare catalogue intent, not permission to change Benny's catalogue.
+The published game includes `hub.config.json` opting in to Switch Game Hub with profile saves, optional native keyboard mode and six achievements. Its `hubs.benny` flag is currently false; compatibility with Benny's modules does not imply a public listing there. When embedded by the same-origin [Switch Game Hub](https://southernadd-cmyk.github.io/switch/), it loads bundled MIT-licensed Narbe shared modules from `hub/` (copied from the Pipes integration; licence retained). The existing Benny-hosted path continues to load Benny's shared modules; standalone keeps local controls. The independent hub's scan and speech protocol uses the existing Narbe message names. The manifest flags declare catalogue intent, not permission to change Benny's catalogue.
 
 ## Run locally
 
@@ -130,7 +130,7 @@ Open http://localhost:8000 in a browser with WebGL support. GitHub Pages also wo
 
 ## Project details
 
-Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. Before publishing, CI must pass real browser startup and navigation tests against the packaged website, plus an iframe integration test against a pinned revision of Benny's shared Hub modules. The deployed site receives a separate browser startup check. The longer gameplay/editor acceptance test is available on demand. The browser tests exercise keyboard-emulated switches and complement the completed developer-confirmed physical switch playthrough. iOS platform scanning, desktop Electron and the full Hub catalog remain separate acceptance checks.
+Switch Cab uses HTML, CSS, JavaScript and Three.js. The source separates the scanning and speech system, city rendering, turn simulation, progression, settings and editor. Automated regression tests cover the input contract, speech waiting, navigation, practice, editor and gameplay. Before publishing, CI must pass real browser startup and navigation tests against the packaged website, plus an iframe integration test against a pinned revision of Benny's shared Hub modules. The deployed site receives a separate browser startup check. The longer gameplay/editor acceptance test is available on demand. The browser tests exercise keyboard-emulated switches and complement the completed developer-confirmed physical switch playthrough. iOS platform scanning, desktop Electron and complete public Hub playthroughs remain separate acceptance checks.
 
 See [CREDITS.md](CREDITS.md) for model and library attribution and [LICENSE.txt](LICENSE.txt) for licensing.
 
@@ -143,7 +143,7 @@ Profile-aware hub launches keep each player's ride, cash, career earnings, paint
 
 ### Hub native keyboard mode (WCAG-01c)
 
-When launched by the same-origin Switch Game Hub with its explicit keyboard-mode session flag, the game uses ordinary Tab / Shift+Tab navigation and Enter / Space button activation instead of scanning. Driving waits for a choice; the moving Pause button can be reached directly. Settings and saved switch preferences are unchanged. Standalone and Benny-hosted switch controls retain their existing behaviour. The Hub capability will be advertised after receiver verification; this is not a WCAG or AGI conformance claim.
+When launched by the same-origin Switch Game Hub with its explicit keyboard-mode session flag, the game uses ordinary Tab / Shift+Tab navigation and Enter / Space button activation instead of scanning. Driving waits for a choice; the moving Pause button can be reached directly. Settings and saved switch preferences are unchanged. Standalone and Benny-hosted switch controls retain their existing behaviour. This capability is advertised in the current Hub manifest; it is not a WCAG or AGI conformance claim.
 
 ## Licence
 

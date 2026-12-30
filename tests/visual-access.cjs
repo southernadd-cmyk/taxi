@@ -29,6 +29,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  assert(settings.includes('it("motion"')&&settings.includes("applyMotion();"),"switch-accessible motion preference");
  const statusSource=fs.readFileSync(path.join(__dirname,"../js/shift.js"),"utf8").split("function pauseMenu(")[0];
  const statusHarness=new Function(`let modeKey="shift",shift={fuel:12,nitro:2,strikes:1,level:3,earned:120,delivered:2,onboard:[{destName:"Park",patience:8,getaway:true,dare:{have:2,need:5}}]},cash=300,roamCoins=4,nitroArmed=true,heat=3,cops=[{chasing:true}],rival={},waiting=[{x:1,y:2}],car={x:1,y:2,d:1},game={nav:0},MAX_STRIKES=3;
+ const previewFareAtJunction=()=>modeKey==="shift"?waiting[0]:null, farePreview=()=>({detail:"Market in 2. Station in 6, 0 spare."});
  const COMPASS=["north","east","south","west"],GOODIES={coins:{name:"coins"}},goodies={1:{item:"coins"}};
  const currentTarget=()=>({name:"Park",node:[3,2]}),moves=()=>2,routeDir=()=>1,relName=d=>["straight on","right","turn around","left"][(d-car.d+4)%4],valid=()=>true,canGo=(x,y,d)=>d!==0,edgeKey=(x,y,d)=>d,danger=d=>d===2,nearestCop=()=>cops.length?{n:2}:null,rivalWarning=()=>" Rival approaching.",seatsFree=()=>3-shift.onboard.length,urgency=()=>6,dareGoal=()=>"Collect coins",practiceStageLabel=()=>"Practice 1 / 3",practiceInstruction=()=>"Drive to passenger";
  let menu,spoken,returned=0;const showMenu=(title,sub,items,speech,keep)=>{menu={title,sub,items,speech,keep}},Voice={speak:s=>spoken=s};
@@ -37,6 +38,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  return {sections:statusSections,open:()=>gameStatusMenu(back),menu:()=>menu,choose:id=>menu.items.find(i=>i.id===id).act(),spoken:()=>spoken,returned:()=>returned,compass:()=>game.nav=1,practice:()=>{modeKey="practice";shift.fuel=null;},cruise:()=>{modeKey="cruise";shift=null;cops=[];rival=null;heat=0;}};
  `)();
  const st=statusHarness,detail=id=>st.sections().find(s=>s.id===id)?.detail||"";
+ assert(detail("forecast").includes("Station in 6, 0 spare"),"forecast available in game information");
  assert(detail("resources").includes("12 moves")&&detail("resources").includes("Nitro armed"),"fuel and nitro spoken");
  assert(detail("progress").includes("1 of 3 strikes")&&detail("progress").includes("300 dollars"),"shift progress spoken");
  assert(detail("passenger0").includes("6 spare moves")&&detail("passenger0").includes("2 of 5")&&detail("passenger0").includes("Getaway"),"passenger patience and dare spoken");

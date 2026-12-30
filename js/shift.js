@@ -41,6 +41,8 @@ function statusSections() {
   );
   else result.unshift({id:"progress",label:"Cruise progress",detail:plural(roamCoins,"coin") + " collected. Balance " + cash + " dollars."});
   if (shift) {
+    const fare = previewFareAtJunction();
+    if (fare) result.push({id:"forecast", label:"Fare forecast", detail:farePreview(fare).detail});
     result.push({id:"seats",label:"Passenger seats",detail:plural(shift.onboard.length,"passenger") + " on board. " + plural(seatsFree(),"empty seat") + ". " + plural(waiting.filter(w=>w.x===car.x&&w.y===car.y).length,"passenger") + " waiting here."});
     shift.onboard.forEach((p,i)=>{
       const spare = p.patience == null ? "No time limit." : plural(urgency(p),"spare move") + ".";

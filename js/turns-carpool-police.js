@@ -214,12 +214,132 @@ function clearWaiting() {
 }
 
 /* ---------- difficulty curve ---------- */
-function spareMoves() {
+function spareMoves(lv = shift ? shift.level : 1) {
   const s = SPARE[game.diff];
   if (s == null) return null;
-  const lv = shift ? shift.level : 1;
   return Math.max(game.diff === 2 ? 1 : 2, s - Math.floor((lv - 1) / 2));
 }
+// The preview and the actual meter round each bonus in the same order.
+function boardingPay(pay) {
+  return game.nav === 1 ? Math.round(pay * 1.5) : pay;
+}
+function meter(p, others, streak, dareWon = p.dare && p.dare.have >= p.dare.need) {
+  let pay = p.pay;
+  if (p.dare) pay = dareWon ? pay * 2 : Math.round(pay / 2);
+  pay += Math.max(0, p.patience ?? 0) * 10;
+  const pool = Math.round(pay * 0.25 * others);
+  pay += pool;
+  const sb = Math.round(pay * 0.1 * Math.min(5, streak - 1));
+  return { pay: pay + sb, pool, sb };
+}
+function fuelAfterDrop(fuel, p) {
+  return Math.min(60, fuel + 3 + Math.max(0, p.patience ?? 2));
+}
+
+// Walk each ordinary GPS leg on today's roads. Never run events, roll random
+// numbers or change the real target. The advertised fare may change at pickup.
+function carpoolPlan(w = null) {
+  let x = car.x, y = car.y, d = car.d, fuel = shift.fuel, streak = shift.streak || 0;
+  let riders = shift.onboard.map(p => ({...p}));
+  const drops = [];
+  let turns = 0, low = 0, high = 0, risk = "";
+  function leg(dest) {
+    while (!nodeEq(dest, x, y)) {
+      if (moves(x, y, ...dest) >= 1e9) return "Road closed";
+      d = routeDir(x, y, ...dest, d);
+      if (!(d >= 0)) return "No route";
+      x += DX[d]; y += DZ[d]; turns++;
+      if (fuel != null) fuel--;
+      for (const p of riders) if (p.patience != null) p.patience--;
+      // nodeEvents drops everyone at the junction in boarding order, even en route.
+      for (const p of riders.filter(p => nodeEq(p.dest, x, y))) {
+        riders.splice(riders.indexOf(p), 1);
+        streak++;
+        low += meter(p, riders.length, streak).pay;
+        high += meter(p, riders.length, streak, true).pay;
+        if (fuel != null) fuel = fuelAfterDrop(fuel, p);
+        drops.push({name:p.destName, at:turns, spare:p.patience});
+      }
+      const late = riders.find(p => p.patience != null && p.patience < moves(x, y, ...p.dest));
+      if (late) return shortName(late.destName) + " passenger may leave";
+      if (fuel != null && fuel <= 0 && game.diff !== 0) return "Fuel may run out";
+    }
+    return "";
+  }
+  if (w) {
+    risk = leg([w.x, w.y]);
+    if (risk) return {risk};
+    if (riders.length >= SEATS) return {risk:"Cab full"};
+    const spare = spareMoves(Math.max(shift.level, 1 + Math.floor((shift.delivered + drops.length) / 3)));
+    riders.push({dest:w.dest, destName:w.destName, pay:boardingPay(w.pay),
+      patience:spare == null ? null : moves(x,y,...w.dest) + spare});
+  }
+  const seats = riders.length, pickup = turns;
+  let best = null;
+  // Branch only on distinct remaining destinations (at most six orders).
+  function visit() {
+    if (!riders.length) {
+      const margin = Math.min(...drops.map(p => p.spare ?? Infinity));
+      if (!best || margin > best.margin || (margin === best.margin &&
+          (turns < best.turns || (turns === best.turns && low > best.low)))) {
+        best = {seats, pickup, turns, low, high, margin, drops:drops.slice(), fuel};
+      }
+      return;
+    }
+    const seen = new Set();
+    for (const p of riders.slice()) {
+      const key = p.dest.join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const saved = [x,y,d,fuel,streak,turns,low,high,drops.length,riders];
+      riders = riders.map(q => ({...q}));
+      const problem = nodeEq(p.dest,x,y) ? "Check destination" : leg(p.dest);
+      if (!problem) visit();
+      else risk ||= problem;
+      [x,y,d,fuel,streak,turns,low,high,drops.length,riders] = saved;
+    }
+  }
+  visit();
+  return best || {risk};
+}
+function farePreview(w) {
+  const plan = carpoolPlan(w);
+  const count = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  const ride = moves(w.x,w.y,...w.dest);
+  const price = boardingPay(w.pay);
+  const approach = moves(car.x, car.y, w.x, w.y);
+  const offer = shortName(w.destName) + ", " + price + " dollars. " +
+    (approach ? count(approach,"move") + " to pickup. " : "") + count(ride,"move") + " direct.";
+  if (plan.risk) return {price, brief:shortName(w.destName)+" · "+plan.risk, say:offer+" "+plan.risk+".", detail:offer+" "+plan.risk+". No safe order found on current roads."};
+  const base = shift.onboard.length ? carpoolPlan() : null;
+  const extra = base && !base.risk ? plan.turns - base.turns : null;
+  const cost = extra == null ? count(ride,"move") : extra === 0 ? "No detour" :
+    count(Math.abs(extra),"move") + (extra < 0 ? " fewer" : " extra");
+  const tight = plan.drops.find(p => p.spare === plan.margin);
+  const margin = tight ? shortName(tight.name)+" "+plan.margin+" spare" : "";
+  const first = plan.drops.find(p => p.at > plan.pickup);
+  const order = game.nav !== 1 && plan.seats > 1 && first ? shortName(first.name)+" first" : "";
+  const brief = [shortName(w.destName), approach && count(approach,"move")+" to pickup", cost, order, margin].filter(Boolean).join(" · ");
+  const total = plan.low === plan.high ? plan.low : plan.low+" to "+plan.high;
+  const change = base && !base.risk && base.low === base.high && plan.low === plan.high ? plan.low-base.low : null;
+  const earnings = "Estimated "+total+" dollars"+(change == null ? "" : ", "+Math.abs(change)+(change<0?" less":" more"))+".";
+  const say = [offer, extra == null ? "" : cost+".", order && order+".", margin && margin+".", earnings].filter(Boolean).join(" ");
+  const stops = plan.drops.map(p => shortName(p.name)+" in "+p.at+(p.spare == null ? "" : ", "+p.spare+" spare")).join(". ");
+  const estimate = plan.low === plan.high ? "$"+plan.low : "$"+plan.low+"–$"+plan.high;
+  return {
+    price, say, brief:brief+" · Est. "+estimate+" total",
+    detail:offer+" "+plan.seats+" of "+SEATS+" seats at pickup. "+stops+". "+earnings+
+      " Assumes current roads, ordinary moves and no surprises.",
+  };
+}
+function previewFareAtJunction() {
+  if (!shift || modeKey === "practice" || !seatsFree() || car.moving) return null;
+  const here = waiting.find(w => w.x === car.x && w.y === car.y);
+  if (here) return here;
+  const selected = currentTarget();
+  return selected?.kind === "pick" && shift.onboard.length ? selected.ref : null;
+}
+
 function seatsFree() {
   return shift ? SEATS - shift.onboard.length : 0;
 }
@@ -230,7 +350,7 @@ function targets() {
   const t = shift.onboard.map((p) => ({ kind: "drop", ref: p, node: p.dest, name: p.destName }));
   if (seatsFree() > 0)
     waiting.forEach((w) =>
-      t.push({ kind: "pick", ref: w, node: [w.x, w.y], name: "the " + w.size.toLowerCase() + " fare" }),
+      t.push({ kind: "pick", ref: w, node: [w.x, w.y], name: "fare to " + w.destName }),
     );
   return t;
 }
@@ -786,18 +906,19 @@ function openJunction(speech, restoreFocus = null, firstShiftStop = false) {
   });
   const shortcut = gps >= 0 && !practice && game.nav === 0 ? quickRouteItem(gps, t) : null;
   if (shortcut) items.unshift(shortcut);
+  const advertised = shift && !practice ? previewFareAtJunction() : null;
+  const forecast = advertised && farePreview(advertised);
   if (shift && seatsFree() > 0)
     waiting
       .filter((w) => w.x === car.x && w.y === car.y)
       .forEach((w) => {
-        const n = moves(car.x, car.y, w.dest[0], w.dest[1]),
-          sp = spareMoves();
+        const preview = practice ? null : w === advertised ? forecast : farePreview(w);
         items.unshift({
           id: "pick" + w.id,
-          label: "🙋 Pick up: " + shortName(w.destName) + (practice ? "" : " $" + w.pay),
+          label: "🙋 Pick up: " + shortName(w.destName) + (practice ? "" : " $" + preview.price),
           sound: "score",
-          focus: practice ? "🙋  PICK UP" : "🙋  PICK UP  $" + w.pay,
-          say: practice ? "Pick up your passenger for " + w.destName + ". No time limit." : `Pick up. ${w.size.toLowerCase()} fare to ${w.destName}, ${w.pay} dollars, ${n} moves away${sp != null ? ", with " + sp + " spare" : ""}.`,
+          focus: practice ? "🙋  PICK UP" : "🙋  " + shortName(w.destName) + " $" + preview.price,
+          say: practice ? "Pick up your passenger for " + w.destName + ". No time limit." : "Pick up. " + preview.say,
           act: () => {
             if (practice) return practicePickup(w);
             const s = pickUp(w);
@@ -854,7 +975,7 @@ function openJunction(speech, restoreFocus = null, firstShiftStop = false) {
       (speech || (game.guide ? guidance() : "")) +
       (shut.length ? " Road closed " + shut.join(" and ") + "." : "")
     ).trim() || null,
-    "", focusId, true, firstShiftStop,
+    forecast?.brief || "", focusId, true, firstShiftStop,
   );
   if (!practice && game.nav === 0 && game.wait && !acc().auto && g >= 0 && !danger(g) && !globalThis.taxiKeyboardNavigation)
     autoT = setTimeout(() => {
@@ -900,7 +1021,7 @@ function cycleTarget() {
   Voice.speak(
     nx.kind === "drop"
       ? `Drop off at ${nx.name}, ${m} moves.${nx.ref.patience != null ? " " + urgency(nx.ref) + " spare." : ""}`
-      : `${nx.name}, ${nx.ref.pay} dollars to ${nx.ref.destName}. ${m} moves away.`,
+      : farePreview(nx.ref).say,
   );
   refreshOptions("target");
 }
@@ -1121,7 +1242,7 @@ function nodeEvents() {
     .forEach((w) => {
       say.push(
         seatsFree() > 0
-          ? `Someone here wants a cab: ${w.size.toLowerCase()} fare to ${w.destName}, ${w.pay} dollars.`
+          ? `Someone here wants a cab: ${w.size.toLowerCase()} fare to ${w.destName}, ${boardingPay(w.pay)} dollars.`
           : "Someone here wants a cab, but you are full.",
       );
     });
@@ -1152,7 +1273,7 @@ function pickUp(w) {
       (60 + moves(car.x, car.y, hide[0], hide[1]) * 20 + 250) * (1 + 0.12 * (shift.level - 1)),
     );
   }
-  if (game.nav === 1) p.pay = Math.round(p.pay * 1.5);
+  p.pay = boardingPay(p.pay);
   const sp = spareMoves();
   p.patience = sp == null ? null : moves(car.x, car.y, p.dest[0], p.dest[1]) + sp;
   shift.onboard.push(p);
@@ -1270,29 +1391,21 @@ function dareProgress(kind) {
 function dropOff(p) {
   shift.onboard = shift.onboard.filter((x) => x !== p);
   if (targetPick === p) targetPick = null;
-  let pay = p.pay,
-    note = "";
+  let note = "";
+  const {pay, pool, sb} = meter(p, shift.onboard.length, (shift.streak || 0) + 1);
   if (p.dare) {
     if (p.dare.have >= p.dare.need) {
-      pay *= 2;
       note = " Dare complete, double fare!";
       shift.daresWon = (shift.daresWon || 0) + 1;
     } else {
-      pay = Math.round(pay / 2);
       note = " You failed the dare, so half fare.";
       shift.daresLost = (shift.daresLost || 0) + 1;
     }
   }
-  const speedy = p.patience != null ? Math.max(0, p.patience - 0) * 10 : 0;
-  pay += speedy;
-  const others = shift.onboard.length,
-    pool = others ? Math.round(pay * 0.25 * others) : 0;
-  pay += pool;
+  const others = shift.onboard.length;
   if (pool) note += ` Carpool bonus, plus ${pool}.`;
   shift.streak = (shift.streak || 0) + 1;
   shift.bestStreak = Math.max(shift.bestStreak || 0, shift.streak);
-  const sb = shift.streak >= 2 ? Math.round(pay * 0.1 * Math.min(5, shift.streak - 1)) : 0;
-  pay += sb;
   if (sb) note += ` Streak of ${shift.streak}, plus ${sb}.`;
   if (others)
     tip(
@@ -1300,9 +1413,8 @@ function dropOff(p) {
       "Carpool bonus! Every other passenger still in the cab adds a quarter to the fare. Carry more people at once for bigger fares.",
     );
   if (shift.fuel != null) {
-    const gain = 3 + Math.max(0, p.patience == null ? 2 : p.patience);
     const beforeFuel = shift.fuel;
-    shift.fuel = Math.min(60, shift.fuel + gain);
+    shift.fuel = fuelAfterDrop(shift.fuel, p);
     note += ` Fuel now ${shift.fuel}. Added ${shift.fuel - beforeFuel}.`;
     tip(
       "fuel",

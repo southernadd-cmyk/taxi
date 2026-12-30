@@ -906,7 +906,7 @@ function openJunction(speech, restoreFocus = null, firstShiftStop = false) {
   });
   const shortcut = gps >= 0 && !practice && game.nav === 0 ? quickRouteItem(gps, t) : null;
   if (shortcut) items.unshift(shortcut);
-  const advertised = previewFareAtJunction();
+  const advertised = shift && !practice ? previewFareAtJunction() : null;
   const forecast = advertised && farePreview(advertised);
   if (shift && seatsFree() > 0)
     waiting

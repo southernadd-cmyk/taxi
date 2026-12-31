@@ -6,13 +6,13 @@
 
 Switch Cab is a browser-based driving game designed for people who use one or two accessibility switches. Pick up passengers, plan routes, earn fares, dodge the police and explore a colourful city. There are no real-time driving deadlines: the world advances when you choose to move.
 
-Version 1.0 is available directly and through the Switch Game Hub. The game remains in development. The December 2026 accessibility update builds on player feedback, with physical-switch playtesting, improved navigation and difficulty options, and stronger release checks.
+Version 1.0 is available directly and through the Switch Game Hub. The game remains in development. The December 2026 updates build on player feedback, with earlier physical-switch playtesting, improved navigation and difficulty options, and stronger release checks. The newest driver's dashboard integrates the GPS, shift meter, seat status and route information beside the 3D road view.
 
-**Physical switch playthrough completed** (developer-confirmed). Automated browser testing also verifies standalone switch navigation and integration with Benny’s shared Hub modules. See [Accessibility testing](#accessibility-testing) for the scope of verification.
+**Physical switch playthrough of an earlier build completed** (developer-confirmed). Automated browser testing also verifies standalone switch navigation and integration with Benny’s shared Hub modules. See [Accessibility testing](#accessibility-testing) for the scope of verification.
 
 ## Screenshots
 
-Captured directly from the v1.0 game in a desktop browser. The driving screenshots demonstrate both the standard camera and the reduced-motion accessibility mode, captured with high graphics enabled.
+Captured directly from an earlier v1.0 interface in a desktop browser. The driving screenshots illustrate the standard and reduced-motion cameras with high graphics enabled; the current dispatch dashboard and route-preview layout differ visually.
 
 ### Driving camera comparison
 
@@ -56,6 +56,10 @@ At a junction, choose a direction or follow the GPS. Each move advances the othe
 - **Dares and stunts:** passengers can offer optional challenges for extra rewards; use ramps, coins and nitro.
 - **Progress:** earn money, unlock achievements and buy new taxi colours in the paint shop.
 - **City editor:** build or adapt a city, undo edits, save it and test-drive it without affecting your normal progress. Sharing codes requires a mouse and keyboard.
+
+### Plan a carpool before picking up
+
+In a normal shift, highlight a pickup to hear its advertised destination and fare, estimated detour, remaining patience and combined earnings. The dashboard also shows an available fare forecast; if no safe drop order can be found on the current roads, the preview warns why. With up to three seats, the route forecast considers the distinct drop orders without driving or changing the game. Where appropriate it suggests which stop to make first. Estimates assume ordinary moves on today's roads and no surprises; dares and events can change the final price or route. The driver still chooses whether to pick up and where to go.
 
 ## Accessibility
 

@@ -106,7 +106,7 @@ function visualTests(h,input,city,cam,turns,fx,models,settings){
  let hv=hud.render(undefined);assert(!hv.simple&&(hv.mission.innerHTML.match(/Empty seat/g)||[]).length===3,"full HUD default");
  hv=hud.render(true);assert(hv.simple&&hv.mission.innerHTML.includes("No passengers on board")&&!hv.mission.innerHTML.includes("Empty seat"),"simple HUD removes empty seat cards");
  hud.passenger();hv=hud.render(true);assert(hv.mission.innerHTML.includes("Park")&&hv.mission.innerHTML.includes("GETAWAY")&&hv.mission.innerHTML.includes("1 spare")&&hv.mission.innerHTML.includes("2 of 5")&&!hv.mission.innerHTML.includes("Empty seat"),"simple HUD preserves occupied passenger warnings and dares");
- assert(hv.top.innerHTML.includes("⛽ 8")&&hv.top.innerHTML.includes("strike on")&&hv.stars.textContent==="★★★☆☆","fuel, strikes and wanted stars retained");
+ assert(hv.top.innerHTML.includes("Fuel 8")&&hv.top.innerHTML.includes("strike on")&&hv.stars.textContent==="★★★☆☆","fuel, strikes and wanted stars retained");
  hv=hud.render(false);assert(!hv.simple&&hv.mission.innerHTML.includes("Empty seat"),"full HUD can be restored");
  hv=hud.render(true,"play","practice");assert(!hv.simple&&hv.mission.textContent==="Practice instruction","practice instructions unaffected");
  hv=hud.render(true,"editor");assert(!hv.simple&&hv.mission.innerHTML.includes("City"),"editor unaffected");

@@ -848,6 +848,179 @@
         #opts .opt { padding: 6px 4px; }
         #menuTitle { overflow-wrap: anywhere; }
       }
+
+      /* Cab dashboard: preserve the neon arcade palette and the actual 3D city,
+         while making the controls feel like a single driver's instrument desk.
+         All controls keep their real DOM, scan order, click and key handling. */
+      :root:not([data-hub-contrast="true"]) {
+        --dash-shell:#18162a;
+        --dash-edge:#726f9a;
+        --dash-glass:#121b2c;
+        --dash-rubber:#101320;
+      }
+      :root:not([data-hub-contrast="true"]) #hud > div:first-child {
+        background:var(--dash-shell);
+        border:3px solid var(--dash-edge);
+        border-radius:4px;
+        box-shadow:inset 0 2px #a7a0ca55,inset 0 -3px #090b15,0 4px 12px #0008;
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+      }
+      :root:not([data-hub-contrast="true"]) #modeName{
+        border-bottom:2px solid #8f7997;
+        padding-bottom:6px;
+      }
+      :root:not([data-hub-contrast="true"]) .chip{
+        border-radius:3px;
+        background:#29263f;
+        border-color:#817da3;
+      }
+      :root:not([data-hub-contrast="true"]) .chip.lv{
+        background:#93245d;color:#fff;border-color:#e09abd;
+      }
+      :root:not([data-hub-contrast="true"]) .chip.money{
+        background:#112c25;color:#a6ffb6;border-color:#51936c;
+      }
+      :root:not([data-hub-contrast="true"]) .chip.ghost{background:transparent}
+      :root:not([data-hub-contrast="true"]) .seat{
+        border-radius:2px;
+        background:#222038;
+        border-left-color:#5ccdc4;
+      }
+      :root:not([data-hub-contrast="true"]) .seat.warn{border-left-color:var(--sun)}
+      :root:not([data-hub-contrast="true"]) .seat.bad{border-left-color:#ff7770;background:#492431}
+      :root:not([data-hub-contrast="true"]) .seat.empty{
+        border-left-color:#8a87a6;border-style:solid;
+        background:#171a2a;color:#e8e4f6;
+      }
+      :root:not([data-hub-contrast="true"]) .fuel{
+        border-radius:3px;background:#121825;border-color:#918ba8;
+      }
+      :root:not([data-hub-contrast="true"]) .fuel>span{
+        background:repeating-linear-gradient(90deg,#60e2bf 0 8px,#26ba9b 8px 10px);
+      }
+      :root:not([data-hub-contrast="true"]) .fuel>span.low{
+        background:repeating-linear-gradient(90deg,#ff735a 0 8px,#a84435 8px 10px);
+      }
+      :root:not([data-hub-contrast="true"]) .pbar{border-radius:2px}
+      /* The navigation screen keeps all four corners of its actual square map. */
+      :root:not([data-hub-contrast="true"]) #right{
+        gap:7px;
+        padding:7px;
+        background:var(--dash-shell);
+        border:3px solid var(--dash-edge);
+        border-radius:4px;
+        box-shadow:inset 0 2px #a7a0ca55,inset 0 -3px #090b15,0 4px 12px #0008;
+      }
+      :root:not([data-hub-contrast="true"]) #cash{
+        width:100%;
+        border:2px solid #597d69;
+        border-radius:2px;
+        padding:4px 12px;
+        text-align:right;
+        font-variant-numeric:tabular-nums;
+        background:#0d2b24;
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        text-shadow:2px 2px #082519;
+      }
+      :root:not([data-hub-contrast="true"]) #cash::before{
+        content:"CASH";
+        display:block;
+        font:900 .31em/1.1 "Nunito",sans-serif;
+        letter-spacing:.09em;
+        color:#c4e6d7;
+        text-shadow:none;
+      }
+      #stars:empty{display:none}
+      :root:not([data-hub-contrast="true"]) #mm{
+        border-radius:2px;
+        border:3px solid #82a0a8;
+        box-shadow:0 0 0 2px #111625;
+        background:#251a45;
+      }
+      :root:not([data-hub-contrast="true"]) #bar{
+        background:linear-gradient(180deg,#30283e 0 5px,#1e2034 5px,#10131e 100%);
+        border-top:4px solid var(--sun);
+        box-shadow:inset 0 2px #997b3b,inset 0 -2px #050712;
+        backdrop-filter:none;
+      }
+      :root:not([data-hub-contrast="true"]) #barHint{
+        color:#e9e3fa;
+      }
+      :root:not([data-hub-contrast="true"]) #choicePrompt{
+        background:var(--dash-glass);
+        border-left-color:#51d6cd;
+        border-radius:2px;
+        box-shadow:inset 0 0 0 1px #557a92;
+      }
+      :root:not([data-hub-contrast="true"]) :is(#opts,#menuList) .opt:not(.on){
+        background:linear-gradient(180deg,#33324b,#252438 45%,#1a1c30);
+        border-color:#7f7ba2;
+        border-radius:4px;
+        box-shadow:inset 0 2px #b4abd233,inset 0 -3px #101120,0 2px #080a13;
+      }
+      :root:not([data-hub-contrast="true"]) :is(#opts,#menuList) .opt.on{
+        border-radius:4px;
+      }
+      #bar .opt.on{
+        text-decoration:underline;
+        text-decoration-thickness:2px;
+        text-underline-offset:3px;
+      }
+      :root:not([data-hub-contrast="true"]) #menuSub{
+        border-radius:3px;
+        background:#16192c;
+        box-shadow:inset 0 0 0 1px #8b80a9;
+      }
+      :root:not([data-hub-contrast="true"]) #focus:not(.braked) {
+        border-radius:3px;border-width:3px;padding:6px 16px;
+        font-size:clamp(20px,2.25vw,calc(30px * var(--s)));
+        box-shadow:0 0 0 3px var(--pink),0 3px 8px #0009;
+        bottom:calc(var(--barH,0px) + 8px);
+      }
+      :root:not([data-hub-contrast="true"]) #focus.braked{
+        border-radius:3px;border-width:3px;
+        font-size:clamp(20px,2.25vw,calc(30px * var(--s)));
+        bottom:calc(var(--barH,0px) + 8px);
+      }
+      /* Desktop: recover road space from oversized empty seats and a huge
+         duplicate focus plaque; never reduce the 64px switch target minimum. */
+      @media(min-width:1000px) and (min-height:601px){
+        #hud > div:first-child{max-width:min(48vw,560px)}
+        #missionText:has(>.seat.empty):not(:has(>.seat:not(.empty))){
+          display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+        }
+        #missionText:has(>.seat.empty):not(:has(>.seat:not(.empty))) .seat{
+          justify-content:center;gap:4px;margin-top:0;font-size:calc(18px * var(--s));padding:5px 7px;
+        }
+        #bar{padding-block:6px calc(9px + env(safe-area-inset-bottom,0px))}
+        #barHint{font-size:calc(18px * var(--s));margin-bottom:5px}
+        #opts{gap:7px;padding:4px 6px}
+        #opts .opt{min-height:max(64px,calc(64px * var(--s)));font-size:calc(21px * var(--s));padding:6px 10px}
+        :root:not([data-hub-contrast="true"]) #mm{width:calc(200px * var(--s));height:calc(200px * var(--s))}
+      }
+      /* Compact viewports retain the original responsive switch sizing and
+         fallbacks. The right bezel uses no extra space when the map is tiny. */
+      @media(max-width:999px),(max-height:600px){
+        :root:not([data-hub-contrast="true"]) #right{padding:3px;gap:4px;border-width:2px}
+        :root:not([data-hub-contrast="true"]) #cash{padding:3px 5px}
+        :root:not([data-hub-contrast="true"]) #cash::before{font-size:.48em}
+        :root:not([data-hub-contrast="true"]) #modeName{padding-bottom:2px;border-bottom-width:1px}
+      }
+      @media(min-width:600px) and (max-height:600px){
+        :root:not([data-ui="1"]):not([data-hub-large="true"]) #missionText:has(>.seat.empty):not(:has(>.seat:not(.empty))){
+          display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+        }
+        :root:not([data-ui="1"]):not([data-hub-large="true"]) #missionText:has(>.seat.empty):not(:has(>.seat:not(.empty))) .seat{
+          justify-content:center;margin-top:0;padding:3px 4px;gap:3px;
+        }
+      }
+      :root[data-hub-contrast="true"] #mm{border-radius:2px;border-color:#fff;box-shadow:none}
+      @media(forced-colors:active){
+        #bar .opt.on{outline:4px solid Highlight;outline-offset:1px}
+        #mm{border:3px solid CanvasText}
+      }
     </style>
   </head>
   <body>
@@ -921,7 +1094,7 @@
     <script src="js/visual-effects.js?v=hub-graphics-1"></script>
     <script src="js/progress.js?v=gps-relaxed-1"></script>
     <script src="js/hub-achievements.js"></script>
-    <script src="js/turns-carpool-police.js?v=carpool-1"></script>
+    <script src="js/turns-carpool-police.js?v=dashboard-1"></script>
     <script src="js/traffic.js?v=give-way-1"></script>
     <script src="js/menus.js?v=layout-audit-1"></script>
     <script src="js/settings.js?v=keyboard-mode-1"></script>

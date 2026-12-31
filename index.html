@@ -809,6 +809,9 @@
       #opts .opt .tag { margin-inline-start: .3em; display: inline-block; }
       #menu { scroll-padding: 8px; }
       #menuList { flex: none; }
+      /* Pausing opens an alternative interface, not a layer across the
+         dashboard. Retain the underlying HUD state for seamless resume. */
+      body:has(#menu[data-driving-modal]:not(.hide)) #hud { display: none !important; }
       #menuList .opt { display: block; }
       /* A parked scanner must not conceal the buttons it is announcing.
          Put its live region in the hint slot, not over the first row. */
@@ -825,6 +828,7 @@
         line-height: 1.2;
         flex: none;
       }
+      #status:not(.hide) { pointer-events: none; }
       #menu:has(#status:not(.hide)) #menuHint,
       #bar:has(#status:not(.hide)) #barHint { display: none; }
       @media (max-width: 999px), (max-height: 600px) {
@@ -1085,8 +1089,8 @@
       }
     </script>
     <script src="js/profile-storage.js?v=profile-saves-1"></script>
-    <script src="js/input-scanning-voice.js?v=layout-audit-1"></script>
-    <script src="js/hub-scan.js?v=keyboard-mode-1"></script>
+    <script src="js/input-scanning-voice.js?v=review-scan-2"></script>
+    <script src="js/hub-scan.js?v=review-scan-2"></script>
     <script src="js/sound.js?v=audio-lifecycle-1"></script>
     <script src="js/models.js"></script>
     <script src="js/city.js?v=drive-clock-2"></script>
@@ -1096,10 +1100,10 @@
     <script src="js/hub-achievements.js"></script>
     <script src="js/turns-carpool-police.js?v=dashboard-1"></script>
     <script src="js/traffic.js?v=give-way-1"></script>
-    <script src="js/menus.js?v=layout-audit-1"></script>
+    <script src="js/menus.js?v=review-help-2"></script>
     <script src="js/settings.js?v=keyboard-mode-1"></script>
     <script src="js/shift.js?v=carpool-1"></script>
     <script src="js/practice.js?v=practice-result-2"></script>
-    <script src="js/city-editor-and-camera.js?v=keyboard-mode-1"></script>
+    <script src="js/city-editor-and-camera.js?v=cab-camera-review-2"></script>
   </body>
 </html>

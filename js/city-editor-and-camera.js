@@ -720,6 +720,66 @@ function place(m, o) {
   m.position.set(x, 0, z);
   m.rotation.y = o.ang;
 }
+// Cache the solid prop bounds for each live block; rebuilding a city or
+// editing a block creates a new group, so stale boxes disappear naturally.
+const cameraBlockBounds = new WeakMap();
+const cameraRay = new THREE.Ray(), cameraHit = new THREE.Vector3();
+function cameraObstructed(target, position) {
+  const vector = new THREE.Vector3().subVectors(position,target);
+  const distance = vector.length();
+  if (distance < 0.01) return false;
+  cameraRay.set(target,vector.divideScalar(distance));
+  // Only blocks near the sightline can intervene. Cache their world bounds;
+  // never raycast every imported model on each rendered frame.
+  const minX = Math.max(0,Math.floor((Math.min(target.x,position.x)-SZ)/NODE));
+  const maxX = Math.min(B-1,Math.floor((Math.max(target.x,position.x)+SZ)/NODE));
+  const minZ = Math.max(0,Math.floor((Math.min(target.z,position.z)-SZ)/NODE));
+  const maxZ = Math.min(B-1,Math.floor((Math.max(target.z,position.z)+SZ)/NODE));
+  for(let bz=minZ;bz<=maxZ;bz++) for(let bx=minX;bx<=maxX;bx++){
+    const block=blockGroups[bz*B+bx];
+    if(!block)continue;
+    if(!cameraBlockBounds.has(block)){
+      block.updateWorldMatrix(true,true);
+      const bounds=block.children.map(child=>new THREE.Box3().setFromObject(child))
+        .filter(box=>!box.isEmpty()&&box.max.y>=2.8)
+        .map(box=>box.expandByScalar(.45));
+      cameraBlockBounds.set(block,bounds);
+    }
+    for(const box of cameraBlockBounds.get(block)){
+      const hit=cameraRay.intersectBox(box,cameraHit);
+      if(hit&&hit.distanceTo(target)<distance+.45)return true;
+    }
+  }
+  return false;
+}
+function protectCabView(desired, look) {
+  if(mode!=="play"||RM||game.cam===2)return;
+  const [x,z]=pos(car), jh=playerMesh?.position.y||0;
+  const cab=new THREE.Vector3(x,1.4+jh,z);
+  if(!cameraObstructed(cab,camPos))return;
+  // The lagged follow camera can cut diagonally through a building on tight
+  // turns. Prefer the normal desired position if clear; otherwise follow
+  // the cab's real road direction, rather than its interpolated yaw.
+  if(!cameraObstructed(cab,desired)){
+    camPos.copy(desired);
+    camLook.copy(look);
+    return;
+  }
+  const dx=DX[car.d],dz=DZ[car.d],back=game.cam===1?14:car.moving?11:13;
+  const aligned=new THREE.Vector3(x-dx*back,Math.max(desired.y,9+jh),z-dz*back);
+  for(const lift of [0,8,18]){
+    const safe=aligned.clone();safe.y+=lift;
+    if(!cameraObstructed(cab,safe)){
+      camPos.copy(safe);
+      camLook.set(x+dx*2,1.5+jh,z+dz*2);
+      return;
+    }
+  }
+  // A rare dense corner: use the already-supported north-up overhead view
+  // briefly. Do not alter the player's camera preference or turn simulation.
+  camPos.set(x,52+jh,z+.01);
+  camLook.set(x,jh,z);
+}
 function updateCamera(dt, now) {
   let p, l;
   if (mode === "editor") {
@@ -767,6 +827,7 @@ function updateCamera(dt, now) {
     camPos.lerp(p, k);
     camLook.lerp(l, k);
   }
+  protectCabView(p,l);
   camera.position.copy(camPos);
   camera.lookAt(camLook);
   skyMesh.position.copy(camPos);

@@ -264,6 +264,19 @@ function showSelectionFeedback(item) {
 addEventListener("blur", clearSelectionFeedback);
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearSelectionFeedback(); });
 
+// The blank step is intentional, but without a visual cue manual switch
+// users cannot distinguish it from an inactive game. No new scan stop.
+function renderScanStatus({ parked = false, blank = false } = {}) {
+  const status = $("#status");
+  if (!status) return;
+  const message = parked ? "Parked. Press your switch to carry on."
+    : blank && !acc().auto ? "No choice highlighted. Press your Next switch to move." : "";
+  if (message && status.textContent !== message) status.textContent = message;
+  const changed = status.classList.contains?.("hide") === !!message;
+  status.classList[message ? "remove" : "add"]("hide");
+  if (message && changed) status.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"});
+}
+
 /* ======================= choice scanner (§4 contract) ======================= */
 let Scan = (() => {
   // root lists: blank -1 step, parking. groups (rows): wrap through items plus one Back stop, no -1.
@@ -316,6 +329,7 @@ let Scan = (() => {
       b.className = "opt" + (k === i ? " on" : "") + (k === i && braked ? " braked" : "");
     });
     host.classList.toggle("backstop", !!atBack());
+    renderScanStatus({ parked, blank: i < 0 && items.length > 0 });
     const on = host.querySelector(".on");
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     const backButton = $("#editorBack");
@@ -394,9 +408,6 @@ let Scan = (() => {
     i = -1;
     clearTimers();
     render();
-    $("#status").textContent = "Parked. Press your switch to carry on.";
-    $("#status").classList.remove("hide");
-    $("#status").scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
     pending = Voice.speak("parked");
   }
   function unpark() {

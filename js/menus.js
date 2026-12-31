@@ -25,6 +25,8 @@ function updateMovingPause() {
 function showMenu(title, sub, items, speech, keepId) {
   clearTimeout(autoT);
   $("#menu").classList.remove("hide");
+  $("#menu").toggleAttribute("data-driving-modal", mode === "play");
+  $("#menu").scrollTop = 0;
   if (globalThis.taxiKeyboardNavigation) updateMovingPause();
   $("#bar").classList.add("hide");
   $("#focus").classList.add("hide");
@@ -216,25 +218,33 @@ function cityMenu(k, keepId, difficulty = null, source = "main") {
   const detail = k === "shift" ? ["Relaxed", "Normal", "Tough"][selected] + " shift" : "Cruise";
   showMenu("Choose a city", detail, items, detail + ". Choose a city.", keepId);
 }
-const HOW =
-  "You drive a taxi with three seats. The game moves in turns: every time you choose a way at a junction, your cab moves one block, every police car moves one block, and every passenger loses one move of patience. Nothing is timed. People waiting for a cab are labelled long, medium or short. Pick up to three, then plan the best order to drop them off. If a passenger runs out of patience, they walk out, and that is a strike. In Normal and Tough, three strikes end your shift. Relaxed has no strike limit; optional police chases can cost money and fares but cannot end the shift. Your cab also uses one fuel every move, and each drop-off refuels it, more for quick deliveries. On Relaxed there is no fuel limit. In Normal, patrol cars appear from level 3, and in Tough from level 2. Relaxed has no patrols at any level, though getaway passengers or smashing can still trigger a chase unless police chase is off. Get within a few moves of one and it spots you and gives chase. Police show their next move with red arrows, and a road marked police danger, with an alarm sound, will get you caught. Stay five moves away from every chasing car for two turns to lose them. Chasing cars sometimes stop to wait, which is your chance. Coins, ramps and crates earn tips, bigger with more passengers on board. Passengers may offer a dare for double pay. When you drop someone off, every other passenger still in the cab adds a quarter to the fare, and fares in a row without a strike build a streak. In Normal from level 2, and Tough from the start, a rival cab races you for waiting fares, with purple arrows showing its next move. Relaxed has no rival cab. GPS Full shows the route and prioritises the recommended road. Hint only names that road without prioritising it. Off leaves destination compass bearings only. Nitro moves you two blocks in one turn. Every three fares the city gets busier. Your cab also uses one fuel every move. Each drop-off refuels it, more for quick deliveries, so you cannot just hide from the police forever. In Normal and Tough, running out ends the shift.";
-function howTo(back) {
-  showMenu(
-    "How to Play",
-    HOW,
-    [
-      { id: "practice", label: "🚕  Practise a fare", say: "Practise a fare", act: startPractice },
-      { id: "again", label: "🔊  Hear it again", say: "Hear it again", act: () => Voice.speak(HOW) },
-      {
-        id: "sounds",
-        label: "🎵  Hear the direction sounds",
-        say: "Hear the direction sounds",
-        act: demoSounds,
-      },
-      { id: "back", label: "⬅️  Back", say: "Back", act: back },
-    ],
-    HOW,
+// A short page of rules is part of the scan surface, not an unscannable
+// scrolling document. Keep navigation explicit and repeat only the current page.
+const HOW = [
+  { title: "Driving", text: "Your taxi has three seats. Choose a road at each junction. The cab and police cars move one block, and passengers lose one move of patience. With 'At junctions: wait for me', nothing is timed." },
+  { title: "Pick up and drop off", text: "Waiting passengers are labelled long, medium or short. Pick up to three, then plan the best order to drop them off. Passengers who run out of patience leave, costing a strike." },
+  { title: "Difficulty and fuel", text: "Normal and Tough shifts end after three strikes or when fuel runs out. Each move uses one fuel; quick drop-offs refill more. Relaxed has unlimited fuel and patience, and no strike limit." },
+  { title: "Police", text: "Patrols appear from level 3 on Normal and level 2 on Tough. Relaxed has no patrols. Getaway fares or smashing can still trigger a chase unless Police chase is off. Chases may cost cash or fares." },
+  { title: "Lose a chase", text: "Get close to a patrol and it gives chase. Police show their next move with red arrows. A road marked Police danger, with an alarm sound, will get you caught. Stay five moves away from every chasing car for two turns to escape. Police sometimes stop to wait." },
+  { title: "Earn more", text: "Coins, ramps and crates earn tips, bigger with passengers. Some passengers offer a dare for double pay. Each other passenger still in the cab adds a quarter to a drop-off fare; successful fares can build a streak." },
+  { title: "Rival cab", text: "The rival races you for waiting fares from level 2 on Normal, and from the start on Tough. Its purple arrows show its next move. There is no rival on Relaxed. Every three fares the city gets busier." },
+  { title: "Navigation and Nitro", text: "GPS Full shows and prioritises the recommended road. Hint names it without prioritising it. Off leaves compass bearings to destinations. Nitro moves two blocks in one turn." },
+];
+function howTo(back, at = 0, keepId) {
+  const page = HOW[at];
+  const heading = page.title + " · " + (at + 1) + " of " + HOW.length;
+  const spoken = heading + ". " + page.text;
+  const items = [];
+  if (at < HOW.length - 1) items.push({ id:"next", label:"➡ Next page", say:"Next page", act:()=>howTo(back,at+1) });
+  if (at > 0) items.push({ id:"previous", label:"⬅ Previous page", say:"Previous page", act:()=>howTo(back,at-1) });
+  items.push({ id:"again", label:"🔊 Hear this page", say:"Hear this page", act:()=>Voice.speak(spoken) });
+  // Practice and sound demonstrations are available without reading every page.
+  if (at === 0 || at === HOW.length - 1) items.push(
+    { id:"practice", label:"🚕 Practise a fare", say:"Practise a fare", act:startPractice },
+    { id:"sounds", label:"🎵 Direction sounds", say:"Hear the direction sounds", act:demoSounds }
   );
+  items.push({ id:"back", label:"⬅ Back", say:"Back to main menu", act:()=>back("how") });
+  showMenu("How to Play", heading + "\n" + page.text, items, spoken, keepId);
 }
 function demoSounds() {
   const seq = [

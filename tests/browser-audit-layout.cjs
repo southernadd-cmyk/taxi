@@ -155,6 +155,20 @@ async function runLayouts(){
     await go("back");await go("back");await go("relaxed");
     await go(await frame.evaluate(()=>Scan.items.find(x=>x.id.startsWith("lv")).id));
     await frame.waitForFunction(()=>mode==="play"&&!car.moving&&Scan.items.some(x=>x.id==="pause"));
+    // At the normal desktop frame size, the empty seats use a single
+    // instrument row; the square map no longer masks the city's corners.
+    const dash=await frame.evaluate(()=>{
+      const empty=[...document.querySelectorAll("#missionText>.seat.empty")];
+      return { tops:empty.map(e=>Math.round(e.getBoundingClientRect().top)),
+        mapRadius:parseFloat(getComputedStyle(document.getElementById("mm")).borderRadius),
+        cash:getComputedStyle(document.getElementById("cash"),"::before").content,
+        mode:document.getElementById("modeName").textContent };
+    });
+    assert.equal(dash.tops.length,3,"new relaxed shift shows all three empty seats");
+    assert.equal(new Set(dash.tops).size,1,"empty seats share a single desktop row");
+    assert.ok(dash.mapRadius<=4,"square map retains all four corners");
+    assert.match(dash.cash,/CASH/);
+    assert.match(dash.mode,/Nitro.*Shift/);
     await layouts("#opts button","junction start");
     const before=await frame.evaluate(()=>turnNo);
     await go(await frame.evaluate(()=>Scan.items.find(x=>x.id.startsWith("dir")&&!x.danger).id));

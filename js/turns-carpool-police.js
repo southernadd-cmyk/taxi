@@ -1656,9 +1656,9 @@ function updateHud() {
       .join("");
     const fuel =
       shift.fuel != null
-        ? `<span class="fuel" title="Fuel"><span style="width:${Math.max(0, Math.min(100, (shift.fuel / 60) * 100))}%" class="${shift.fuel <= 10 ? "low" : ""}"></span><em>⛽ ${shift.fuel}</em></span>`
+        ? `<span class="fuel" title="Fuel"><span style="width:${Math.max(0, Math.min(100, (shift.fuel / 60) * 100))}%" class="${shift.fuel <= 10 ? "low" : ""}"></span><em>Fuel ${shift.fuel}</em></span>`
         : "";
-    top.innerHTML = `<span class="chip lv">LEVEL ${shift.level}</span>${game.diff === 0 ? "" : `<span class="strikes">${strikes}</span>`}${fuel}<span class="chip">🔥 ${shift.nitro}</span><span class="chip money">$${shift.earned.toLocaleString()}</span>`;
+    top.innerHTML = `<span class="chip lv">LEVEL ${shift.level}</span>${game.diff === 0 ? "" : `<span class="strikes">${strikes}</span>`}${fuel}<span class="chip">Nitro ${shift.nitro}</span><span class="chip money">Shift $${shift.earned.toLocaleString()}</span>`;
     const sp = Math.max(1, spareMoves() || 1);
     const cards = shift.onboard.map((p, i) => {
       const u = urgency(p),

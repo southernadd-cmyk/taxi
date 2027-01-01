@@ -61,6 +61,8 @@ At a junction, choose a direction or follow the GPS. Each move advances the othe
 
 In a normal shift, highlight a pickup to hear its advertised destination and fare, estimated detour, remaining patience and combined earnings. The dashboard also shows an available fare forecast; if no safe drop order can be found on the current roads, the preview warns why. With up to three seats, the route forecast considers the distinct drop orders without driving or changing the game. Where appropriate it suggests which stop to make first. Estimates assume ordinary moves on today's roads and no surprises; dares and events can change the final price or route. The driver still chooses whether to pick up and where to go.
 
+The optional **Shift report** on the end-of-shift screen shows earnings and tips, driving skills and road incidents on three short pages, with matching speech. Return to the result or start another shift without changing the score.
+
 ## Accessibility
 
 Switch Cab is designed around player-controlled pace, not reaction time. Settings are accessible through scanning and saved on the device.

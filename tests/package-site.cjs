@@ -27,3 +27,12 @@ console.log("Packaged website verified: "+local.length+" local script/link depen
 const manifest=JSON.parse(fs.readFileSync(path.join(out,"hub.config.json"),"utf8"));assert.equal(manifest.id,"taxi");assert.equal(manifest.schemaVersion,1);assert.equal(manifest.hubs.switch,true);assert.equal(manifest.hubs.benny,false);assert.equal(manifest.keyboardNavigation,1);assert.ok(fs.existsSync(path.join(out,manifest.image)));
 
 for(const name of ['platform','scan-status-badge','choice-scan','scan-manager','voice-manager','graphics-quality','communication-channel','communication-speech','safe-audio'])assert.ok(fs.existsSync(path.join(out,'hub',name+'.js')),'Missing independent hub module '+name);
+
+// Fail publication if the reusable model cache version is not updated with
+// the self-contained binary. The version must identify exact asset bytes.
+const model = fs.readFileSync(path.join(out,"assets/city/modular_city_environment.glb"));
+const modelHash = require("node:crypto").createHash("sha256").update(model).digest("hex");
+const loader = fs.readFileSync(path.join(out,"js/imported-models.js"),"utf8");
+assert.ok(loader.includes('const CITY_MODEL_SHA256 = "' + modelHash + '";'), "city cache version must match packaged GLB");
+const gltf = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
+assert.ok([...(gltf.buffers || []), ...(gltf.images || [])].every(x => !x.uri), "cached city GLB must remain self-contained");

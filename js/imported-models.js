@@ -93,6 +93,53 @@ function b64ToBuf(b) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u.buffer;
 }
+// This GLB is self-contained (including textures). Version its reusable
+// browser cache by the actual asset bytes, not by the game or save version.
+// CacheStorage failures/denials must never stop the existing model loader.
+const CITY_MODEL_PATH = "assets/city/modular_city_environment.glb";
+const CITY_MODEL_SHA256 = "0af5ecf41599c17a175335ab8a0ffadee9072bece550fb1455ffa97cc90ab966";
+async function readCityModelBuffer() {
+  const url = new URL(CITY_MODEL_PATH, document.baseURI);
+  const versioned = new URL(url);
+  versioned.searchParams.set("v", CITY_MODEL_SHA256);
+  const matchesModel = async (buffer) => {
+    const digest = await crypto.subtle.digest("SHA-256", buffer);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("") === CITY_MODEL_SHA256;
+  };
+  let cache;
+  // One entry per installation path; this does not install a service worker
+  // or intercept any Hub, other game, or saved-player requests.
+  if (url.origin === location.origin && typeof caches !== "undefined" && globalThis.crypto?.subtle) {
+    try {
+      cache = await caches.open("switchcab-city-model-v1:" + url.pathname);
+      const stored = await cache.match(url.href);
+      if (stored?.headers.get("X-SwitchCab-Model") === CITY_MODEL_SHA256) {
+        const buffer = await stored.arrayBuffer();
+        if (await matchesModel(buffer)) return buffer;
+      }
+    } catch (e) {
+      // Private browsing, quota or denied storage: fetch normally.
+      cache = undefined;
+    }
+  }
+  const response = await fetch(versioned.href);
+  if (!response.ok) throw new Error("City model download failed: " + response.status);
+  const buffer = await response.arrayBuffer();
+  if (cache) {
+    try {
+      // A CDN serving mismatched bytes during a deployment must not poison
+      // the persistent cache. The normal loader can still use the download.
+      if (await matchesModel(buffer)) {
+        await cache.put(url.href, new Response(buffer, {
+          headers: {"Content-Type": "model/gltf-binary", "X-SwitchCab-Model": CITY_MODEL_SHA256}
+        }));
+      }
+    } catch (e) {
+      // Caching is optional; the downloaded model remains playable.
+    }
+  }
+  return buffer;
+}
 function loadAssets() {
   return new Promise((res) => {
     if (!THREE.GLTFLoader) {
@@ -124,7 +171,16 @@ function loadAssets() {
     }
     try {
       if (typeof CITY_GLB !== "undefined") L.parse(b64ToBuf(CITY_GLB), "", onCity, fail);
-      else L.load("assets/city/modular_city_environment.glb", onCity, undefined, fail);
+      else {
+        readCityModelBuffer().then(buffer => {
+          L.parse(buffer, new URL(".", new URL(CITY_MODEL_PATH, document.baseURI)).href, onCity, fail);
+        }).catch(() => {
+          // Keep the original loader path for older/restricted browsers or
+          // failed downloads (and its existing procedural fallback).
+          try { L.load(CITY_MODEL_PATH, onCity, undefined, fail); }
+          catch (e) { fail(e); }
+        });
+      }
     } catch (e) {
       done();
     }

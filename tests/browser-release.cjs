@@ -6,10 +6,11 @@ const live = process.env.LIVE_CHECK === "1";
   const browser = await chromium.launch({args:["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--no-sandbox"]});
   let page;
   try {
-    const errors=[], broken=[];
+    const errors=[], broken=[], cityRequests=[];
     const context=await browser.newContext({viewport:{width:1024,height:768},reducedMotion:"reduce"});
     page=await context.newPage();
     page.on("pageerror",e=>errors.push(e.message));
+    page.on("request",r=>{if(new URL(r.url()).pathname.endsWith("/assets/city/modular_city_environment.glb")) cityRequests.push(r.url());});
     page.on("response",r=>{if(r.status()>=400 && new URL(r.url()).origin===new URL(base).origin) broken.push(r.status()+" "+r.url());});
     page.on("requestfailed",r=>{if(new URL(r.url()).origin===new URL(base).origin && r.failure()?.errorText!=="net::ERR_ABORTED") broken.push(r.failure()?.errorText+" "+r.url());});
     // The packaged build must not rely on external CDNs.
@@ -28,6 +29,27 @@ const live = process.env.LIVE_CHECK === "1";
     assert.deepEqual(errors,[],"uncaught startup errors");
     assert.deepEqual(broken,[],"all same-origin resources load");
     if(live){ await page.screenshot({path:"browser-release.png"}); console.log("Published site: real browser startup passed"); return; }
+
+    // Routing is deliberately active, so Chromium's ordinary HTTP cache is
+    // disabled: only Switch Cab's verified, path-scoped model cache can
+    // avoid a second transfer. Real imported meshes must still be used.
+    const cityCount=await page.evaluate(()=>ASSETS.buildings.length);
+    assert.ok(cityCount>0,"imported city buildings loaded");
+    assert.equal(cityRequests.length,1,"initial city model downloaded once");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator("#menuList button").first().waitFor({timeout:45000});
+    assert.equal(cityRequests.length,1,"repeat startup reuses intact city GLB");
+    assert.equal(await page.evaluate(()=>ASSETS.buildings.length),cityCount,"same imported buildings on repeat");
+    // Simulate a corrupted stored asset with an otherwise matching version.
+    await page.evaluate(async()=>{
+      const url=new URL(CITY_MODEL_PATH,document.baseURI);
+      const cache=await caches.open("switchcab-city-model-v1:"+url.pathname);
+      await cache.put(url.href,new Response(new Uint8Array([0,1,2]),{headers:{"X-SwitchCab-Model":CITY_MODEL_SHA256}}));
+    });
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator("#menuList button").first().waitFor({timeout:45000});
+    assert.equal(cityRequests.length,2,"corrupt cache replaced from network");
+    assert.equal(await page.evaluate(()=>ASSETS.buildings.length),cityCount,"same imported buildings after cache repair");
 
     // Every selection in this sequence uses Enter alone. Test IDs only observe
     // the highlighted item; they never select it or change scanner state.
@@ -64,6 +86,7 @@ const live = process.env.LIVE_CHECK === "1";
     assert.ok(await page.evaluate(()=>!!savedGame()),"settled shift saved");
     await page.reload({waitUntil:"domcontentloaded"});
     await page.locator("#menuList button").first().waitFor({timeout:45000});
+    assert.equal(cityRequests.length,2,"saved shift reload also reuses repaired city cache");
     await select("continue");
     assert.equal(await page.evaluate(()=>game.diff===0&&game.nav===2&&shift.fuel===null),true,"saved game and preferences survive reload");
     await select("pause");

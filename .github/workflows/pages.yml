@@ -22,9 +22,12 @@ jobs:
       - name: Regression tests
         run: |
           for test in tests/{switch-input,speech-wait,single-voice,practice,visual-access,navigation,editor,editor-flow,dare,quick-route,advanced-practice,hub-achievements,profile-storage,shift-report}.cjs; do node "$test" || exit 1; done
+          node --test tests/enhanced-hub-voice.test.cjs tests/offline-speech.cjs
           for script in js/*.js; do node --check "$script" || exit 1; done
       - name: Verify packaged website
-        run: node tests/package-site.cjs _site
+        run: |
+          node tests/package-site.cjs _site
+          node tests/check-offline-manifest.cjs
   # Startup and switch navigation against the exact publishable package
   # must pass before any production deployment.
   release-browser:
@@ -61,6 +64,29 @@ jobs:
           name: browser-release
           path: browser-release.png
           if-no-files-found: ignore
+  offline-browser:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: switchcab-playwright-shell-1.51.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium --only-shell
+          node -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exit(1)})' || npx playwright install-deps chromium
+      - name: Disconnected fare, save, resume and model repair
+        run: |
+          node tests/package-site.cjs _site
+          node tests/check-offline-manifest.cjs
+          node tests/browser-offline.cjs
   # Test against the actual Hub shared modules, pinned to an inspected
   # upstream revision. No changes are made to the upstream Hub repository.
   hub-browser:
@@ -150,7 +176,7 @@ jobs:
           if-no-files-found: ignore
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, release-browser, hub-browser]
+    needs: [test, release-browser, hub-browser, offline-browser]
     permissions:
       contents: read
       actions: read
@@ -167,6 +193,7 @@ jobs:
       - name: Prepare static site
         run: |
           node tests/package-site.cjs _site
+          node tests/check-offline-manifest.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

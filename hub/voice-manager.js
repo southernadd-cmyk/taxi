@@ -6,7 +6,19 @@ window.NarbeVoiceManager = (function () {
   'use strict';
   const DEFAULT_SETTINGS = { ttsEnabled: true, voiceIndex: 0, voiceName: null, rate: 1, pitch: 1, volume: 1 };
   const speech = window.NarbePlatform.speech;
-  let settings, englishVoices = [], voicesLoaded = false, callbacks = [], activeSpeech = null;
+  let settings, englishVoices = [], voicesLoaded = false, callbacks = [], activeSpeech = null, offlineFailed = false;
+  const offlineMode = () => window.navigator?.onLine === false || /(?:^|[?&])hubOffline=1(?:&|$)/.test(window.location?.search || '');
+  function offlineVoice() {
+    const local = speech.getVoices().filter(v => v.localService === true);
+    return local.find(v => v.name === settings.voiceName) || local.find(v => /^en(?:[-_]|$)/i.test(v.lang)) || local[0] || null;
+  }
+  function offlineNotice() {
+    return !offlineMode() ? '' : offlineFailed || !offlineVoice() ? 'Offline speech unavailable' : 'Offline device voice (may vary)';
+  }
+  function announceOffline(text) {
+    const el = window.document?.getElementById('offlineSpeechLive');
+    if (el && text) { el.textContent = ''; el.textContent = String(text); }
+  }
   function normalize(raw) {
     const result = { ...DEFAULT_SETTINGS };
     if (typeof raw?.ttsEnabled === 'boolean') result.ttsEnabled = raw.ttsEnabled;
@@ -94,6 +106,8 @@ window.NarbeVoiceManager = (function () {
   }
   function speak(text, options = {}) {
     cancel();
+    const offline = offlineMode();
+    if (offline) announceOffline(text);
     let resolveStart, resolveFinish, done = false, nativeTicket, watchdog;
     const started = new Promise(resolve => { resolveStart = resolve; });
     const finished = new Promise(resolve => { resolveFinish = resolve; });
@@ -102,6 +116,11 @@ window.NarbeVoiceManager = (function () {
       if (done) return;
       done = true;
       clearTimeout(watchdog);
+      if (offline) {
+        if (result.reason === 'end') offlineFailed = false;
+        else if (['error','timeout','failed-to-start','unavailable'].includes(result.reason)) offlineFailed = true;
+        window.refreshTaxiOfflineNotice?.();
+      }
       resolveStart(result.started);
       resolveFinish(result);
       if (activeSpeech === ticket) activeSpeech = null;
@@ -118,14 +137,16 @@ window.NarbeVoiceManager = (function () {
       finish({ reason: 'disabled', started: false });
       return ticket;
     }
+    const voice = offline ? offlineVoice() : getCurrentVoice();
+    if (offline && !voice) { finish({ reason: 'unavailable', started: false }); return ticket; }
     const rate = options.rate || settings.rate;
     watchdog = setTimeout(() => {
       finish({ reason: 'timeout', started: didStart });
       nativeTicket?.cancel();
-    }, getSpeechTimeout(text, rate));
+    }, offline ? Math.min(10000, getSpeechTimeout(text, rate)) : getSpeechTimeout(text, rate));
     // The independent hub owns one optional neural engine for all embedded games.
     // Explicit communication and per-request overrides retain native semantics.
-    if (!options.force && options.rate == null && options.pitch == null && options.volume == null) {
+    if (!offline && !options.force && options.rate == null && options.pitch == null && options.volume == null) {
       try {
         const bridge = window.parent !== window && window.parent.SwitchHubSpeech;
         if (bridge?.version === 1) {
@@ -144,7 +165,7 @@ window.NarbeVoiceManager = (function () {
     try {
       nativeTicket = speech.speak(String(text), {
         rate, pitch: options.pitch ?? settings.pitch, volume: options.volume ?? settings.volume,
-        ...(getCurrentVoice() ? { voice: getCurrentVoice() } : {})
+        ...(voice ? { voice } : {})
       });
       nativeTicket.started.then(value => { if (!done) { didStart = value; resolveStart(value); } });
       nativeTicket.finished.then(finish, () => finish({ reason: 'error', started: didStart }));
@@ -220,7 +241,7 @@ window.NarbeVoiceManager = (function () {
     getSettings, updateSettings, getEnglishVoices, getCurrentVoice,
     getVoiceDisplayName, cycleVoice, toggleTTS, speak, speakProcessed, cancel,
     processTextForTTS, onSettingsChange, offSettingsChange, areVoicesLoaded,
-    waitForVoices, getSpeechTimeout
+    waitForVoices, getSpeechTimeout, offlineNotice, offlineMode
   };
 })();
 

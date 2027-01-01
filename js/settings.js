@@ -216,7 +216,7 @@ function settingsItems(back, category) {
   ];
   const group = SETTINGS_CATEGORIES.find(c => c.id === category);
   const byId = new Map(all.map(item => [item.id, item]));
-  return [...(group?.ids || []).map(id => byId.get(id)).filter(Boolean), byId.get("back")];
+  return [...(group?.ids || []).filter(id => id !== "voice" || !Voice.offlineNotice?.()).map(id => byId.get(id)).filter(Boolean), byId.get("back")];
 }
 function settingsRefresh(back, category, id) {
   resetArmed = false;

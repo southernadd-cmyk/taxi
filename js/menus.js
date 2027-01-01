@@ -22,6 +22,16 @@ function updateMovingPause() {
     if (globalThis.taxiKeyboardNavigation && becameVisible && document.hasFocus()) movingPauseButton.focus();
   }
 }
+let offlineMenuBase = null;
+window.refreshTaxiOfflineNotice = function () {
+  if (offlineMenuBase === null) return;
+  const el = $("#menuSub"), note = Voice.offlineNotice?.();
+  const text = offlineMenuBase + (note ? (/[.!?]\s*$/.test(offlineMenuBase) ? " " : ". ") + note + ". Text remains available." + ($("#menuTitle").textContent === "Speech" ? " Your saved voice is unchanged." : "") : "");
+  if (el.textContent !== text) el.textContent = text;
+};
+window.speechSynthesis?.addEventListener?.("voiceschanged", window.refreshTaxiOfflineNotice);
+addEventListener("online", window.refreshTaxiOfflineNotice);
+addEventListener("offline", window.refreshTaxiOfflineNotice);
 function showMenu(title, sub, items, speech, keepId) {
   clearTimeout(autoT);
   $("#menu").classList.remove("hide");
@@ -34,6 +44,9 @@ function showMenu(title, sub, items, speech, keepId) {
   $("#banner").classList.remove("show");
   $("#menuTitle").textContent = title;
   $("#menuSub").textContent = sub;
+  const help = $("#offlineHelpNotice"); if (help) { help.hidden = true; help.textContent = ""; }
+  offlineMenuBase = title === "Switch Cab" || title === "Speech" ? sub : null;
+  window.refreshTaxiOfflineNotice();
   hints();
   Scan.open(items, $("#menuList"), speech, keepId);
 }

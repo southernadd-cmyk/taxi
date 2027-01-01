@@ -36,3 +36,12 @@ const loader = fs.readFileSync(path.join(out,"js/imported-models.js"),"utf8");
 assert.ok(loader.includes('const CITY_MODEL_SHA256 = "' + modelHash + '";'), "city cache version must match packaged GLB");
 const gltf = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
 assert.ok([...(gltf.buffers || []), ...(gltf.images || [])].every(x => !x.uri), "cached city GLB must remain self-contained");
+
+// Build the offline manifest from this exact final Pages stage. The old partial
+// recording pack is intentionally not loaded (tests/single-voice.cjs); keep it
+// in the online package for compatibility, but do not download dead assets.
+const runtime = ["index.html","favicon.svg","cover.png","hub.config.json","CREDITS.md","LICENSE.txt","assets/city","assets/taxi","vendor",
+  ...fs.readdirSync(path.join(out,"js")).filter(n=>n!=="voice-pack.js").map(n=>"js/"+n),
+  ...fs.readdirSync(path.join(out,"hub")).filter(n=>n!=="ios-audio-fix.js").map(n=>"hub/"+n)];
+fs.copyFileSync(path.join(root,"offline-worker.js"),path.join(out,"offline-worker.js"));
+require("node:child_process").execFileSync(process.execPath,[path.join(root,"tools/generate-offline-manifest.cjs"),out,"taxi",...runtime],{stdio:"inherit"});

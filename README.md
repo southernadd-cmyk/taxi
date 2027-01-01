@@ -112,6 +112,12 @@ The browser results are recorded in [CI run #89](https://github.com/southernadd-
 
 Physical switch playtesting and automated keyboard-emulation tests are complementary. The Hub accessibility guide also records maintainer-reported checks of the then-current listed games with one and two physical switches on 23 December 2026, not an acceptance test of later releases. The physical test is developer-reported; specific hardware models and a detailed session log are not recorded here. Audible speech on every target device, iOS Switch Control, Electron and a complete playthrough inside the public Hub remain unverified. These results do not constitute formal accessibility certification or approval by Benny’s Hub.
 
+## Offline play
+
+Switch Cab packages the same playable 3D city, taxi, local engines, fonts and sound code as its online release for Switch Game Hub's versioned offline download. Once the Hub offers the download, install it before disconnecting, then use **Play offline**. WebGL is still required. The browser may remove downloaded files when storage is cleared or reclaimed; game progress remains in its existing profile-specific storage, separate from the downloaded game files.
+
+Offline speech temporarily uses an available device-local voice, if supported, without changing the saved voice preference. If no local voice is available, the game continues with visible text and does not delay scanning waiting for network speech. **I Need Help** likewise shows a visible help message and attempts only local speech. Voice availability and audible output depend on the device. The unused historical voice-recording pack is not required by the release and is not downloaded.
+
 ## Benny’s Hub integration
 
 Switch Cab supports the shared platform, scan controller, voice manager and SafeAudio modules used by Benny’s Hub when installed under `/bennyshub/`. The Hub's voice preferences (voice, rate, pitch, volume and speech enabled state) and scanning settings remain authoritative. Standalone play uses local preferences instead. In the Hub, graphics default to **Use Hub setting**, with per-game High, Standard or Low overrides. High retains the full visual effects; Standard uses a lower pixel ratio and retains target/police outlines without bloom; Low uses the Hub's pixel budget, disables shadows and bypasses post-processing. Antialiasing changes that require a new WebGL context are reported by the Hub as taking full effect next launch. Standalone retains its existing High/Low control.

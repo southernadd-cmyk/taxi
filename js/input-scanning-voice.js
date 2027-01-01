@@ -138,6 +138,19 @@ function bestDeviceVoice() {
     || voices[0] || null;
   return sessionVoice;
 }
+// An explicitly downloaded game never chooses a cloud voice, even if the
+// browser reports an active connection. This also covers a lost connection.
+const taxiOfflineMode = () => window.navigator?.onLine === false || /(?:^|[?&])hubOffline=1(?:&|$)/.test(window.location?.search || '');
+let offlineVoiceFailed = false;
+function offlineDeviceVoice() {
+  let list = [];
+  try { list = Array.from(window.speechSynthesis?.getVoices() || []).filter(v => v.localService === true); } catch (_) {}
+  return list.find(v => v.name === localVoice.voice) || list.find(v => /^en(?:[-_]|$)/i.test(v.lang)) || list[0] || null;
+}
+function offlineAnnounce(text) {
+  const el = window.document?.getElementById('offlineSpeechLive');
+  if (el && text) { el.textContent = ''; el.textContent = String(text); }
+}
 let finishLocalSpeech = null;
 const Voice = {
   latest: null,
@@ -160,6 +173,7 @@ const Voice = {
     }
   },
   cycle() {
+    if (taxiOfflineMode()) return; // keep the player's saved voice unchanged
     const M = window.NarbeVoiceManager;
     if (M && M.cycleVoice) return M.cycleVoice();
     const voices = localVoices();
@@ -169,7 +183,14 @@ const Voice = {
     localVoice.voice = sessionVoice.name;
     store("switchcity-voice", localVoice);
   },
+  offlineNotice() {
+    if (!taxiOfflineMode()) return '';
+    const shared = window.NarbeVoiceManager;
+    if (shared?.offlineNotice) return shared.offlineNotice();
+    return offlineVoiceFailed || !offlineDeviceVoice() ? 'Offline speech unavailable' : 'Offline device voice (may vary)';
+  },
   name() {
+    if (taxiOfflineMode()) return Voice.offlineNotice();
     const M = window.NarbeVoiceManager;
     if (M && M.getCurrentVoice) {
       const c = M.getCurrentVoice();
@@ -182,7 +203,9 @@ const Voice = {
   speak(text, { force = false } = {}) {
     finishLocalSpeech?.("cancelled");
     Voice.latestTicket = null;
+    const offline = taxiOfflineMode();
     const M = window.NarbeVoiceManager;
+    if (offline && !M?.speak) offlineAnnounce(text);
     const p = new Promise((resolve) => {
       if (!text || (!force && !Voice.enabled())) { resolve("disabled"); return; }
       let settled = false, cap, startup;
@@ -191,6 +214,11 @@ const Voice = {
         settled = true;
         clearTimeout(cap);
         clearTimeout(startup);
+        if (offline) {
+          if (reason === 'ended') offlineVoiceFailed = false;
+          else if (['error','timeout','unavailable'].includes(reason)) offlineVoiceFailed = true;
+          window.refreshTaxiOfflineNotice?.();
+        }
         if (finishLocalSpeech === finish) finishLocalSpeech = null;
         resolve(reason);
       };
@@ -205,14 +233,16 @@ const Voice = {
         } catch (_) { finish("error"); }
         return;
       }
-      cap = setTimeout(() => finish("timeout"), Math.min(90000, Math.max(6000, 3000 + text.length * 100)));
+      const chosen = offline ? offlineDeviceVoice() : bestDeviceVoice();
+      if (offline && !chosen) { finish("unavailable"); return; }
+      cap = setTimeout(() => finish("timeout"), Math.min(offline ? 10000 : 90000, Math.max(6000, 3000 + text.length * 100)));
       if (!("speechSynthesis" in window)) { finish("disabled"); return; }
       finishLocalSpeech = finish;
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.rate = 1.05;
-        const v = bestDeviceVoice();
+        const v = chosen;
         if (v) { u.voice = v; u.lang = v.lang; }
         else u.lang = "en-GB";
         u.onstart = () => clearTimeout(startup);
@@ -228,6 +258,7 @@ const Voice = {
 };
 
 // Deliberate communication, separate from gameplay guidance and scan TTS.
+let offlineHelpRevision = 0;
 function requestPauseHelp() {
   const message = "I need help";
   const fallback = () => {
@@ -235,6 +266,26 @@ function requestPauseHelp() {
     return { finished: Voice.speak(message, { force: true }) };
   };
   let ticket;
+  // A downloaded game must not start an unprepared communication-speaker
+  // worker or borrow its network-dependent voice. Forced Help still works
+  // with a known local device voice and is always shown as text.
+  if (taxiOfflineMode()) {
+    const revision = ++offlineHelpRevision;
+    ticket = fallback();
+    const el = window.document?.getElementById('offlineHelpNotice');
+    if (el) {
+      el.hidden = false;
+      el.textContent = 'I need help. ' + Voice.offlineNotice() + '. Text remains available.';
+      const current = ticket;
+      Promise.resolve(current?.finished).then(result => {
+        if (el.hidden || revision !== offlineHelpRevision) return;
+        const reason = result?.reason || result;
+        if (reason !== 'end' && reason !== 'ended') el.textContent = 'I need help. Help was not spoken. Text remains available.';
+      });
+    }
+    Scan.holdForSpeech?.(ticket);
+    return ticket;
+  }
   try {
     const communication = window.NarbeCommunicationSpeech;
     ticket = communication?.help ? communication.help(fallback, message) : fallback();

@@ -1527,6 +1527,29 @@ function collect(kind, amount) {
     }
   }
 }
+// A read-only report built from the completed shift's own counters. The
+// same words are shown and spoken; no new scoring, storage or game actions.
+function shiftReportPages(s, rec, best) {
+  const count = (n, singular, plural = singular + "s") => n + " " + (n === 1 ? singular : plural);
+  const reason = s.endReason === "fuel" ? "Out of fuel." : s.endReason === "strikes" ? "Strike limit reached." : "";
+  return [
+    { title: "Earnings", lines: [
+      count(s.earned, "dollar") + " earned, including " + count(s.tips || 0, "dollar") + " in tips.",
+      count(s.delivered, "fare") + " delivered. Level " + s.level + ".",
+      rec ? "New record!" : best ? "Your record is " + count(best, "dollar") + "." : "",
+    ] },
+    { title: "Driving skills", lines: [
+      "Dares won: " + (s.daresWon || 0) + ". Lost: " + (s.daresLost || 0) + ".",
+      "Best combo: " + (s.bestCombo || 0) + ".",
+      "Best streak: " + (s.bestStreak || 0) + ".",
+    ] },
+    { title: "On the road", lines: [
+      count(s.walks || 0, "passenger walk-out") + ". " + count(s.busts || 0, "police bust") + ".",
+      "The rival stole " + count(s.stolen || 0, "fare") + ".",
+      reason,
+    ] },
+  ].map(p => ({ title: p.title, lines: p.lines.filter(Boolean) }));
+}
 function endShift() {
   const s = shift;
   if (!s) return;
@@ -1546,22 +1569,34 @@ function endShift() {
   clearCops();
   clearRival();
   refreshMarkers();
-  const sum =
-    (s.endReason === "fuel" ? "Out of fuel. " : "") +
-    `Shift over. You delivered ${s.delivered} fares, reached level ${s.level}, and earned ${s.earned} dollars, including ${s.tips || 0} in tips. Dares won ${s.daresWon || 0}, lost ${s.daresLost || 0}. Walk-outs ${s.walks || 0}, busts ${s.busts || 0}. Best combo: ${s.bestCombo || 0}. Best streak: ${s.bestStreak || 0}.` +
-    (s.stolen ? ` The rival stole ${s.stolen} fare${s.stolen > 1 ? "s" : ""}.` : "") +
-    (rec ? " New record!" : best ? ` Your record is ${best} dollars.` : "");
-  sfx("rank");
-  showMenu(
+  const pages = shiftReportPages(s, rec, best);
+  const sum = "Shift over. " + pages.flatMap(p => p.lines).join(" ");
+  const showResult = keepId => showMenu(
     rec ? "New record!" : "Shift over",
-    `$${s.earned} earned   ${s.delivered} fares   Level ${s.level}` +
+    `$${s.earned} earned   ${s.delivered} fare${s.delivered === 1 ? "" : "s"}   Level ${s.level}` +
       (best && !rec ? `   Record $${best}` : ""),
     [
       { id: "again", label: "🚕  Another shift", say: "Another shift", act: shiftMenu },
       { id: "menu", label: "🏠  Main Menu", say: "Main menu", act: titleMenu },
+      { id: "report", label: "Shift report", say: "Read the shift report", act: () => showReport(0) },
     ],
     sum,
+    keepId
   );
+  function showReport(at) {
+    const p = pages[at];
+    const heading = p.title + " · " + (at + 1) + " of " + pages.length;
+    const detail = [heading, ...p.lines].join("\n");
+    const spoken = "Shift report. " + heading + ". " + p.lines.join(" ");
+    const items = [];
+    if (at < pages.length - 1) items.push({ id: "next", label: "Next page", say: "Next page", act: () => showReport(at + 1) });
+    if (at > 0) items.push({ id: "previous", label: "Previous page", say: "Previous page", act: () => showReport(at - 1) });
+    items.push({ id: "hear", label: "Hear this page", say: "Hear this page", act: () => Voice.speak(spoken) });
+    items.push({ id: "back", label: "Back to result", say: "Back to result", act: () => showResult("report") });
+    showMenu("Shift report", detail, items, spoken);
+  }
+  sfx("rank");
+  showResult();
 }
 
 /* ---------- roadworks ---------- */

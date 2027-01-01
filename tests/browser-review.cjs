@@ -98,6 +98,25 @@ const base=process.env.TEST_URL||"http://127.0.0.1:8000/";
     const result=await fr.evaluate(()=>{clearInterval(reviewCamera.timer);return reviewCamera.get();});
     assert.equal(turns,8);assert.ok(result.samples>=8,"camera sampled during real turns");
     assert.equal(result.blocked,0,"city props cannot occlude the cab on the test route");
+    // Complete a real shift through its end screen, using a deterministic
+    // counter fixture to cover all report facts without a long random shift.
+    await fr.evaluate(()=>{
+      Object.assign(shift,{earned:140,delivered:1,level:2,tips:1,daresWon:1,daresLost:2,walks:1,busts:0,bestCombo:3,bestStreak:1,stolen:1,endReason:"fuel"});
+      endShift();
+    });
+    assert.deepEqual(await fr.evaluate(()=>Scan.items.map(i=>i.id)),["again","menu","report"]);
+    const record=await fr.evaluate(()=>JSON.stringify(records));
+    await go("report");assert.match(await fr.locator("#menuSub").innerText(),/140 dollars earned, including 1 dollar in tips/);
+    for(const [width,height] of [[1280,720],[390,844],[844,480]]){
+      await page.setViewportSize({width,height}); await fit("report earnings "+width+"x"+height);
+      await go("next");assert.match(await fr.locator("#menuSub").innerText(),/Best combo: 3/);await fit("report skills "+width+"x"+height);
+      await go("next");assert.match(await fr.locator("#menuSub").innerText(),/The rival stole 1 fare/);assert.match(await fr.locator("#menuSub").innerText(),/Out of fuel/);await fit("report road "+width+"x"+height);
+      await go("previous");await go("previous");
+    }
+    await go("back");
+    assert.deepEqual(await fr.evaluate(()=>Scan.items.map(i=>i.id)),["again","menu","report"]);
+    assert.equal(await fr.evaluate(()=>JSON.stringify(records)), record,"reading the report cannot settle twice");
+    await go("menu");assert.equal(await fr.locator("#menuTitle").innerText(),"Switch Cab");
     assert.deepEqual(errors,[]);console.log("Manual blank, eight help pages, responsive layout, pause/settings/resume, and camera: ",result);
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
